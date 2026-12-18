@@ -134,6 +134,13 @@ nav a.on{color:var(--g);font-weight:600}
 #cdots{display:flex;gap:6px;justify-content:center;margin-top:8px}#cdots i{width:8px;height:8px;border-radius:50%;background:#33415f}#cdots i.on{background:var(--g);width:20px;border-radius:6px}
 .hero,.feat,.row2{display:none!important}
 .tabs{gap:10px}.tabs button{background:var(--card2);border:1px solid var(--line);min-width:84px}.tabs button.on{background:var(--g2);border-color:var(--g);color:#fff}.tabs button span{font-size:26px}
+.cs{min-height:210px;padding:18px 16px;flex-direction:row;align-items:center;justify-content:flex-end}
+.cs .tx{width:56%;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.cs h3{font-size:clamp(19px,5.4vw,32px);line-height:1.1}
+.cs p{font-size:clamp(13px,3.6vw,17px);margin:0 0 8px;font-weight:500}
+.cs .btn{border-radius:30px;padding:10px 26px}
+.cl{right:auto;left:12px;top:12px;font-size:14px}.cl svg{width:26px;height:22px}
+#cdots i.on{width:32px;height:8px}
 </style>
 </head>
 <body>
@@ -277,7 +284,7 @@ const escH=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"
 const hl=t=>String(t??"").split(/(\d[\d,.]*)/).map((p,i)=>i%2?`<em>${escH(p)}</em>`:escH(p)).join("");
 let ci=0;
 function setBanners(l){if(!l||!l.length)l=[{title:"First deposit bonus",body:"Deposit TZS 30,000 and get a TZS 40,000 bonus!"}];
-$("#cts").innerHTML=l.map(b=>`<div class="cs"${b.image_url?` style="background-image:linear-gradient(0deg,#03120af0 0,#03120a99 50%,#03120a1a 100%),url('${escH(b.image_url)}')"`:""}><div class="cl"><svg><use href="#mark"/></svg>e<span>Arena</span><b>Bet</b></div><h3>${hl(b.title)}</h3><p>${hl(b.body)}</p><button class="btn" data-dep>Deposit</button></div>`).join("");
+$("#cts").innerHTML=l.map(b=>`<div class="cs"${b.image_url?` style="background-image:linear-gradient(270deg,#03120af2 0,#03120ad0 45%,#03120a00 85%),url('${escH(b.image_url)}')"`:""}><div class="cl"><svg><use href="#mark"/></svg>e<span>Arena</span><b>Bet</b></div><div class="tx"><h3>${hl(b.title)}</h3><p>${hl(b.body)}</p><button class="btn" data-dep>Deposit</button></div></div>`).join("");
 $("#cdots").innerHTML=l.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("");ci=0;$("#cts").scrollLeft=0}
 $("#cts").onscroll=()=>{const c=$("#cts");ci=Math.round(c.scrollLeft/c.clientWidth);document.querySelectorAll("#cdots i").forEach((d,i)=>d.classList.toggle("on",i==ci))};
 if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(()=>{const c=$("#cts"),n=c.children.length;if(n>1&&!c.matches(":active"))c.scrollTo({left:((ci+1)%n)*c.clientWidth,behavior:"smooth"})},4500);
