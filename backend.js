@@ -1,0 +1,89 @@
+// eArenaBet <-> Supabase. Loaded after the page script; runs in demo mode if config.js is empty.
+(async()=>{
+const E=window.EARENA||{};
+if(!/^https:/.test(E.url||""))return console.warn("eArenaBet: demo mode. Fill in config.js to connect Supabase.");
+const SB=supabase.createClient(E.url,E.key),K={},q=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ph=v=>{v=v.replace(/\D/g,"");return v[0]=="0"?"255"+v.slice(1):v},em=p=>p+"@earenabet.app";
+let me=null,mode="login";
+
+document.head.insertAdjacentHTML("beforeend","<style>#am2{position:fixed;inset:0;z-index:120;background:#000a;display:grid;place-items:center;padding:16px}#am2 .box{width:min(380px,100%);display:grid;gap:10px}#am2 label{display:flex;gap:8px;align-items:center;font-size:14px}#am2 label input{width:auto}#am2 button:not(.btn){background:transparent;color:var(--m);padding:6px}#ae{color:#ff8a8a;margin:0;font-size:13px}</style>");
+document.body.insertAdjacentHTML("beforeend",`<div id="am2" hidden><div class="box"><b id="at"></b><input id="ap1" inputmode="tel" placeholder="Phone (07XX XXX XXX)" autocomplete="tel"><input id="ap2" type="password" placeholder="Password (min 6)" autocomplete="current-password"><label id="al" hidden><input id="a18" type="checkbox"> I am 18 years or older</label><p id="ae"></p><button class="btn" id="ag">Continue</button><button id="as"></button><button id="ax">Close</button></div></div>`);
+const A=q("#am2");
+function openAuth(m){mode=m||"login";q("#at").textContent=mode=="login"?"Login":"Create account";q("#al").hidden=mode=="login";q("#as").textContent=mode=="login"?"Create account":"I already have an account";q("#ae").textContent="";A.hidden=false}
+q("#ax").onclick=()=>A.hidden=true;q("#as").onclick=()=>openAuth(mode=="login"?"reg":"login");
+q("#ag").onclick=async()=>{const p=ph(q("#ap1").value),w=q("#ap2").value,e=q("#ae");
+  if(p.length!=12)return e.textContent="Enter a valid Tanzanian phone number.";
+  if(w.length<6)return e.textContent="Password needs at least 6 characters.";
+  let r;if(mode=="reg"){if(!q("#a18").checked)return e.textContent="You must be 18 or older to register.";r=await SB.auth.signUp({email:em(p),password:w})}
+  else r=await SB.auth.signInWithPassword({email:em(p),password:w});
+  if(r.error)return e.textContent=r.error.message;if(!r.data.session)return e.textContent="Turn off 'Confirm email' in Supabase Auth settings.";
+  A.hidden=true;await loadMe()};
+q("#login").onclick=()=>me?(location.hash="account"):openAuth("login");
+q("#reg").onclick=async()=>{if(me){await SB.auth.signOut();await loadMe()}else openAuth("reg")};
+
+const adm=q("[data-v=admin]");adm.insertAdjacentHTML("beforeend",'<p id="an">Admins only. Log in with an admin account.</p>');
+async function loadMe(){
+  const {data:{session}}=await SB.auth.getSession();
+  q("#login").textContent=session?"Account":"Login";q("#reg").textContent=session?"Logout":"Register";
+  me=null;bets.length=0;txs.length=0;bal=0;
+  if(session){
+    const [p,b,t]=await Promise.all([SB.from("profiles").select("*").eq("id",session.user.id).single(),
+      SB.from("bets").select("*").order("created_at",{ascending:false}).limit(50),
+      SB.from("transactions").select("*").order("created_at",{ascending:false}).limit(50)]);
+    me=p.data;if(me){bal=+me.balance;
+      bets.push(...(b.data||[]).map(x=>({n:x.selections.map(s=>s.name+" ("+s.pick+")").join(", ")+" \u2022 "+x.status,o:+x.odds,s:+x.stake,p:x.status=="won"?+x.payout:x.stake*x.odds})));
+      txs.push(...(t.data||[]).map(x=>[x.type=="deposit"?"d":"w",x.network+" \u2022 "+x.status,+x.amount]))}}
+  setBal();rbets();rtx();
+  const isA=!!me&&me.role=="admin";[...adm.children].forEach(c=>c.hidden=c.id=="an"?isA:!isA);if(isA)adminUI()}
+
+async function loadMatches(){
+  const {data,error}=await SB.from("matches").select("*").eq("status","open").order("starts_at");if(error||!data)return;
+  for(const k in D)D[k]=[];
+  data.forEach(m=>{const s=D[m.sport]?m.sport:"Football",i=D[s].length;
+    D[s].push([esc(m.home),esc(m.away),esc(m.home.slice(0,2).toUpperCase()),esc(m.away.slice(0,2).toUpperCase()),esc(m.score||"vs"),
+      m.starts_at?new Date(m.starts_at).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Soon",+m.o1,m.ox?+m.ox:0,+m.o2]);
+    ["1","X","2"].forEach(l=>K[s+i+l]={m:m.id,p:l})});
+  draw()}
+async function loadHero(){
+  const {data}=await SB.from("settings").select("value").eq("key","hero_url").maybeSingle();
+  if(data&&data.value){sethero(data.value);const a=q("#spl .sa");if(a){a.innerHTML="";const i=document.createElement("img");i.src=data.value;a.append(i)}}}
+
+q("#pb").onclick=async()=>{
+  if(!me)return openAuth("login");if(!sel.size)return;const c=calc();if(!(c.s>0))return toast("Enter your stake.");
+  const picks=[];for(const k of sel.keys()){const x=K[k];if(!x)return toast("Only real matches can be bet on for now.");picks.push({match_id:x.m,pick:x.p})}
+  const {error}=await SB.rpc("place_bet",{p_sel:picks,p_stake:c.s});if(error)return toast(error.message);
+  sel.clear();q("#st").value="";document.querySelectorAll("[data-id].sel").forEach(b=>b.classList.remove("sel"));slip();await loadMe();toast("Bet placed")};
+const mv2=async k=>{
+  if(!me)return openAuth("login");const a=+q("#am").value,w=q("#wm"),p=q("#ph").value.trim();
+  if(!(a>0))return w.textContent="Enter an amount.";if(p.length<9)return w.textContent="Enter a valid phone number.";
+  const {error}=await SB.rpc("request_tx",{p_type:k=="d"?"deposit":"withdraw",p_network:q("#net").value,p_phone:p,p_amount:a});
+  if(error)return w.textContent=error.message;
+  w.textContent=k=="d"?(E.payNote||"Request sent. Wait for approval."):"Withdrawal requested. It will be reviewed shortly.";q("#am").value="";await loadMe()};
+q("#dp").onclick=()=>mv2("d");q("#wd").onclick=()=>mv2("w");
+
+function adminUI(){
+  if(adm.dataset.ok)return;adm.dataset.ok=1;
+  q("#af").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();
+    im.onload=()=>{const k=Math.min(1,1400/im.width),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+      c.toBlob(async b=>{const n="hero-"+Date.now()+".jpg",u=await SB.storage.from("banners").upload(n,b,{contentType:"image/jpeg"});if(u.error)return toast(u.error.message);
+        const url=SB.storage.from("banners").getPublicUrl(n).data.publicUrl,r=await SB.from("settings").upsert({key:"hero_url",value:url});
+        toast(r.error?r.error.message:"Hero image updated for everyone");sethero(url)},"image/jpeg",.82)};im.src=URL.createObjectURL(f)};
+  q("#ar").onclick=async()=>{await SB.from("settings").upsert({key:"hero_url",value:""});sethero(null);toast("Default hero restored")};
+  adm.insertAdjacentHTML("beforeend",`<h3>Add match</h3><div class="two"><input id="m1" placeholder="League"><select id="ms"><option>Football</option><option>Basketball</option><option>Tennis</option><option>Cricket</option></select><input id="mh" placeholder="Home team"><input id="ma" placeholder="Away team"><input id="md" type="datetime-local"><input id="mo1" inputmode="decimal" placeholder="Odds 1"><input id="mox" inputmode="decimal" placeholder="Odds X (optional)"><input id="mo2" inputmode="decimal" placeholder="Odds 2"></div><button class="btn" id="madd" style="margin-top:8px">Add match</button><h3>Open matches (tap result to settle)</h3><div id="mo"></div><h3>Pending payments</h3><div id="pt"></div>`);
+  q("#madd").onclick=async()=>{const {error}=await SB.from("matches").insert({league:q("#m1").value,sport:q("#ms").value,home:q("#mh").value.trim(),away:q("#ma").value.trim(),
+    starts_at:q("#md").value?new Date(q("#md").value).toISOString():null,o1:+q("#mo1").value,ox:+q("#mox").value||null,o2:+q("#mo2").value});
+    toast(error?error.message:"Match added");await loadMatches();adminLists()};
+  adminLists()}
+async function adminLists(){
+  const [m,t]=await Promise.all([SB.from("matches").select("*").eq("status","open").order("starts_at"),SB.from("transactions").select("*").eq("status","pending").order("created_at")]);
+  q("#mo").innerHTML=(m.data||[]).map(x=>`<div class="sl"><span>${esc(x.home)} v ${esc(x.away)}</span><span>${["1","X","2"].map(r=>`<button class="btn ghost" data-set="${x.id}:${r}">${r}</button>`).join(" ")}</span></div>`).join("")||"None";
+  q("#pt").innerHTML=(t.data||[]).map(x=>`<div class="sl"><span>${esc(x.type)} ${esc(x.amount)} \u2022 ${esc(x.network)} ${esc(x.phone)}</span><span><button class="btn" data-rv="${x.id}:1">OK</button> <button class="btn ghost" data-rv="${x.id}:0">No</button></span></div>`).join("")||"None"}
+document.addEventListener("click",async e=>{
+  const s=e.target.closest("[data-set]"),r=e.target.closest("[data-rv]");
+  if(s){const[i,res]=s.dataset.set.split(":");if(!confirm("Settle this match with result "+res+"?"))return;
+    const {error}=await SB.rpc("settle_match",{p_id:+i,p_result:res});toast(error?error.message:"Match settled");await loadMatches();adminLists()}
+  if(r){const[i,ok]=r.dataset.rv.split(":");const {error}=await SB.rpc("review_tx",{p_id:+i,p_ok:ok=="1"});toast(error?error.message:"Done");adminLists()}});
+
+await loadMe();loadMatches();loadHero();
+})();
