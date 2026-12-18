@@ -188,11 +188,11 @@ nav a.on{color:var(--g);font-weight:600}
 <aside class="side"><div class="logo"><svg><use href="#mark"/></svg>e<b>Arena</b>Bet</div>
 <a class="on" href="#dash">🏠 Dashboard</a><a href="#bets">📋 My Bets</a><a href="#dash">👛 Wallet</a><a href="#invite">🎁 Invite &amp; Earn</a><a href="#dash">⚙ Settings</a><a href="#top">⎋ Logout</a></aside>
 <div class="main">
-<div class="wb"><div><h3>Welcome Back, John!</h3><p>Let’s make your next bet count!</p></div><button class="btn" id="dep">Deposit</button></div>
+<div class="wb"><div><h3>Welcome Back, <span id="wn">John</span>!</h3><p>Let’s make your next bet count!</p></div><button class="btn" id="dep">Deposit</button></div>
 <div class="cards">
 <div><small>👛 Balance</small><strong id="bal">TZS 250,000</strong><button id="add">+ Add Money</button></div>
-<div><small>🏆 Total Bets</small><strong>12</strong><button>View History ➜</button></div>
-<div><small>🎁 Total Wins</small><strong>TZS 780,000</strong><button>View Rewards ➜</button></div>
+<div><small>🏆 Total Bets</small><strong id="tb">12</strong><button>View History ➜</button></div>
+<div><small>🎁 Total Wins</small><strong id="tw">TZS 780,000</strong><button>View Rewards ➜</button></div>
 </div>
 <div class="wb" style="margin-bottom:10px"><b style="font-size:18px">Popular Events</b><a href="#live" style="color:var(--g)">See All ➜</a></div>
 <div class="ev"><span class="cr">MU</span><span class="cr">LV</span><div class="x"><b>Premier League</b><br>Man United vs Liverpool<br><small style="color:var(--m)">Today • 18:30</small></div><button class="btn" data-bet="Man United vs Liverpool">Bet Now</button></div>
@@ -254,7 +254,7 @@ const CFG={bonus:0,tax:0};/* set win bonus % and withholding tax % here */
 let bal=250000;const bets=[],txs=[];
 const fm=n=>"TZS "+Math.round(n).toLocaleString("en-US"),E="<span style=\"color:var(--m)\">";
 function setBal(){$("#bal").textContent=fm(bal)}
-function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)}
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",Math.max(2600,t.length*70))}
 function calc(){const o=[...sel.values()].reduce((a,x)=>a*x.o,1),s=+$("#st").value||0,g=sel.size?o*s:0,b=g*CFG.bonus/100,t=Math.max(0,g+b-s)*CFG.tax/100;return{o:sel.size?o:0,s,b,t,p:g+b-t}}
 const T=["Arena FC","Simba Stars","Kilimanjaro","Zanzibar Utd","Dar Rovers","Serengeti","Mwanza City","Arusha Utd","Tanga Kings","Dodoma FC","Mbeya Lions","Moshi Town"];
 function vdraw(){$("#vm").innerHTML=[0,1,2,3,4,5].map(i=>{const a=T[i*2],b=T[i*2+1],o=[1.4+(i*37%17)/10,3+(i*13%9)/10,1.6+(i*29%20)/10];return `<div class="m"><div class="mt"><div class="a">${a}<span class="cr">${a.slice(0,2).toUpperCase()}</span></div><div class="sc">vs<span class="min">Next ${(i+1)*3} min</span></div><div class="b"><span class="cr">${b.slice(0,2).toUpperCase()}</span>${b}</div></div><div class="od">${["1","X","2"].map((l,k)=>`<button data-id="V${i}${l}" data-o="${o[k].toFixed(2)}" data-n="${a} v ${b} (${l})" class="${sel.has("V"+i+l)?"sel":""}"><span>${l}</span><span>${o[k].toFixed(2)}</span></button>`).join("")}</div></div>`}).join("")}
@@ -272,7 +272,7 @@ $("#cp").onclick=()=>{try{navigator.clipboard.writeText($("#rc").value)}catch(e)
 let sw=false;$("#lang").onclick=()=>{sw=!sw;document.querySelectorAll("[data-sw]").forEach(e=>{e.dataset.en=e.dataset.en||e.textContent;e.textContent=sw?e.dataset.sw:e.dataset.en});$("#lang").textContent=sw?"EN":"SW";document.documentElement.lang=sw?"sw":"en"};
 const MAP={top:"home",promo:"home",dash:"account",wallet:"account",mybets:"bets",virt:"virtual",home:"home",live:"home",virtual:"virtual",casino:"casino",bets:"bets",account:"account",invite:"invite",admin:"admin"};
 (()=>{let c="home";[...document.querySelector("main").children].forEach(e=>{if(e.dataset.v)return;if(e.tagName=="H2")c={live:"home",dash:"account",virt:"virtual",casino:"casino",wallet:"account",mybets:"bets"}[e.id]||"invite";e.dataset.v=e.classList.contains("row2")?"home":c})})();
-function show(h){const v=MAP[h]||"home";document.querySelectorAll("main>*").forEach(e=>e.hidden=e.dataset.v!=v);document.querySelectorAll("#bb a,nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")=="#"+v));scrollTo(0,0)}
+function show(h){const v=MAP[h]||"home";document.querySelectorAll("main>*").forEach(e=>e.hidden=e.dataset.v!=v);document.querySelectorAll("#bb a,nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")=="#"+v));scrollTo(0,0);if(h=="wallet")document.getElementById("wallet").scrollIntoView()}
 addEventListener("hashchange",()=>show(location.hash.slice(1)));show(location.hash.slice(1));
 const HK="earena.hero";
 function sethero(s){const i=$("#himg"),p=document.querySelector(".hero svg.pl"),a=$("#ap");i.hidden=!s;p.style.display=s?"none":"";a.hidden=!s;if(s){i.src=s;a.src=s}}

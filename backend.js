@@ -1,10 +1,12 @@
 // eArenaBet <-> Supabase. Loaded after the page script; runs in demo mode if config.js is empty.
 (async()=>{
 const E=window.EARENA||{};
-if(!/^https:/.test(E.url||""))return console.warn("eArenaBet: demo mode. Fill in config.js to connect Supabase.");
+if(!/^https:/.test(E.url||"")){const f=document.querySelector("footer .wrap");if(f)f.insertAdjacentHTML("beforeend","<div style='margin-top:8px'>\u25cf Demo mode: config.js is empty</div>");return}
 const SB=supabase.createClient(E.url,E.key),K={},q=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ph=v=>{v=v.replace(/\D/g,"");return v[0]=="0"?"255"+v.slice(1):v},em=p=>p+"@earenabet.app";
+window.addEventListener("error",e=>toast("Error: "+e.message));window.addEventListener("unhandledrejection",e=>toast("Error: "+(e.reason&&e.reason.message||e.reason)));
+const cs=document.createElement("div");cs.style.marginTop="8px";cs.textContent="\u25cf Connecting...";document.querySelector("footer .wrap").append(cs);
 let me=null,mode="login";
 
 document.head.insertAdjacentHTML("beforeend","<style>#am2{position:fixed;inset:0;z-index:120;background:#000a;display:grid;place-items:center;padding:16px}#am2 .box{width:min(380px,100%);display:grid;gap:10px}#am2 label{display:flex;gap:8px;align-items:center;font-size:14px}#am2 label input{width:auto}#am2 button:not(.btn){background:transparent;color:var(--m);padding:6px}#ae{color:#ff8a8a;margin:0;font-size:13px}</style>");
@@ -34,7 +36,8 @@ async function loadMe(){
     me=p.data;if(me){bal=+me.balance;
       bets.push(...(b.data||[]).map(x=>({n:x.selections.map(s=>s.name+" ("+s.pick+")").join(", ")+" \u2022 "+x.status,o:+x.odds,s:+x.stake,p:x.status=="won"?+x.payout:x.stake*x.odds})));
       txs.push(...(t.data||[]).map(x=>[x.type=="deposit"?"d":"w",x.network+" \u2022 "+x.status,+x.amount]))}}
-  setBal();rbets();rtx();document.body.classList.toggle("in",!!me);if(me){const sp=q("#spl");if(sp)sp.remove()}
+  setBal();rbets();rtx();document.body.classList.toggle("in",!!me);
+  q("#wn").textContent=me?me.phone:"Guest";q("#tb").textContent=bets.length;q("#tw").textContent=fm(bets.filter(x=>/ \u2022 won$/.test(x.n)).reduce((a,x)=>a+x.p,0));if(me){const sp=q("#spl");if(sp)sp.remove()}
   const isA=!!me&&me.role=="admin";[...adm.children].forEach(c=>c.hidden=c.id=="an"?isA:!isA);if(isA)adminUI()}
 
 async function loadMatches(){
@@ -55,7 +58,7 @@ q("#pb").onclick=async()=>{
   const {error}=await SB.rpc("place_bet",{p_sel:picks,p_stake:c.s});if(error)return toast(error.message);
   sel.clear();q("#st").value="";document.querySelectorAll("[data-id].sel").forEach(b=>b.classList.remove("sel"));slip();await loadMe();toast("Bet placed")};
 const mv2=async k=>{
-  if(!me)return openAuth("login");const a=+q("#am").value,w=q("#wm"),p=q("#ph").value.trim();
+  if(!me)return openAuth("login");const a=+q("#am").value,w={set textContent(v){q("#wm").textContent=v;toast(v)}},p=q("#ph").value.trim();
   if(!(a>0))return w.textContent="Enter an amount.";if(p.length<9)return w.textContent="Enter a valid phone number.";
   if(k=="d"){w.textContent="Sending request...";
     const r=await SB.functions.invoke("deposit",{body:{network:q("#net").value,phone:p,amount:a}});
@@ -100,5 +103,5 @@ document.addEventListener("click",async e=>{
     const {error}=await SB.rpc("settle_match",{p_id:+i,p_result:res});toast(error?error.message:"Match settled");await loadMatches();adminLists()}
   if(r){const[i,ok]=r.dataset.rv.split(":");const {error}=await SB.rpc("review_tx",{p_id:+i,p_ok:ok=="1"});toast(error?error.message:"Done");adminLists()}});
 
-await loadMe();loadMatches();loadHero();loadBanners();
+await loadMe();cs.textContent="\u25cf Connected";cs.style.color="var(--g)";loadMatches();loadHero();loadBanners();
 })();
