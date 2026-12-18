@@ -122,6 +122,16 @@ nav a.on{color:var(--g);font-weight:600}
 #sk{display:block;margin:10px auto 0;background:transparent;color:var(--m);font-size:14px;padding:8px 16px}
 #spl.out{opacity:0;transition:opacity .4s;pointer-events:none}
 @media(min-width:861px){#spl{max-width:520px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+#car{margin-top:16px}
+#cts{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;border:1px solid var(--line)}
+#cts::-webkit-scrollbar{display:none}
+.cs{flex:0 0 100%;scroll-snap-align:start;min-height:200px;padding:22px 20px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;background:linear-gradient(120deg,#052a12,#0a1a35) center/cover}
+.cs h3{margin:0;font-size:clamp(22px,6vw,34px);font-style:italic;line-height:1.1}
+.cs p{margin:0 0 8px;color:#dbe6ff;max-width:420px}
+.cs .btn{align-self:flex-start;padding:10px 28px}
+#cdots{display:flex;gap:6px;justify-content:center;margin-top:8px}#cdots i{width:8px;height:8px;border-radius:50%;background:#33415f}#cdots i.on{background:var(--g);width:20px;border-radius:6px}
+.hero,.feat,.row2{display:none!important}
+.tabs{gap:10px}.tabs button{background:var(--card2);border:1px solid var(--line);min-width:84px}.tabs button.on{background:var(--g2);border-color:var(--g);color:#fff}.tabs button span{font-size:26px}
 </style>
 </head>
 <body>
@@ -131,11 +141,12 @@ nav a.on{color:var(--g);font-weight:600}
 <div id="spl" role="dialog" aria-label="Welcome to eArenaBet"><div class="sa"></div><div class="sc2"><div class="logo"><svg><use href="#mark"/></svg>e<b>Arena</b>Bet</div><p class="tag">Bet • Play • Win</p><h1>Your Ultimate <em>Betting Experience!</em></h1><button class="btn" id="sj" style="font-size:18px;padding:13px 40px">Join Now ➜</button><button id="sk">Enter site</button></div></div>
 <header><div class="wrap nav">
 <a class="logo" href="#top"><svg><use href="#mark"/></svg>e<span style="font-style:italic">Arena</span><b>Bet</b></a>
-<nav><a href="#home">Home</a><a href="#live">Live</a><a href="#virtual">Virtual</a><a href="#casino">Casino</a><a href="#bets">My Bets</a><a href="#account">Account</a><a href="#invite">Invite &amp; Earn</a></nav>
+<nav><a href="#home">Home</a><a href="#wallet">Deposit</a><a href="#virtual">Virtual</a><a href="#casino">Casino</a><a href="#bets">My Bets</a><a href="#account">Account</a><a href="#invite">Invite &amp; Earn</a></nav>
 <button class="btn ghost" id="lang" aria-label="Language">SW</button><button class="btn ghost" id="login">Login</button><button class="btn" id="reg">Register</button>
 </div></header>
 
 <main class="wrap" id="top">
+<section id="car" data-v="home" aria-label="Promotions"><div id="cts"></div><div id="cdots"></div></section>
 <section class="hero">
 <div class="txt">
 <div class="logo" style="font-size:46px"><svg style="width:84px;height:68px"><use href="#mark"/></svg>e<span>Arena</span><b>Bet</b></div>
@@ -206,7 +217,7 @@ nav a.on{color:var(--g);font-weight:600}
 </main>
 <footer><div class="wrap">18+ only. Betting can be addictive and cause financial loss. Play responsibly and never bet money you cannot afford to lose. © eArenaBet</div></footer>
 <button id="slip"></button><div id="toast" role="status"></div>
-<div id="bb"><a href="#home"><span>🏠</span>Home</a><a href="#live"><span>🔴</span>Live</a><a href="#virtual"><span>⚽</span>Virtual</a><a href="#casino"><span>🎰</span>Casino</a><a href="#bets"><span>🧾</span>My Bets</a><a href="#account"><span>👤</span>Account</a></div>
+<div id="bb"><a href="#home"><span>🏠</span>Home</a><a href="#wallet"><span>💰</span>Deposit</a><a href="#virtual"><span>⚽</span>Virtual</a><a href="#casino"><span>🎰</span>Casino</a><a href="#bets"><span>🧾</span>My Bets</a><a href="#account"><span>👤</span>Account</a></div>
 <div id="sp"><div style="display:flex;justify-content:space-between"><b>Bet slip</b><button id="sx" aria-label="Close">✕</button></div><div id="sli"></div>
 <div class="q"><button data-q="500">+500</button><button data-q="1000">+1,000</button><button data-q="5000">+5,000</button><button data-q="10000">+10,000</button></div>
 <input id="st" inputmode="numeric" placeholder="Stake (TZS)">
@@ -250,8 +261,8 @@ document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{$("#st").value=(
 $("#pb").onclick=()=>{const c=calc();if(!sel.size)return;if(!(c.s>0))return toast("Enter your stake.");if(c.s>bal)return toast("Not enough balance. Add money first.");bal-=c.s;setBal();bets.unshift({n:[...sel.values()].map(x=>x.n).join(", "),o:c.o,s:c.s,p:c.p});sel.clear();$("#st").value="";document.querySelectorAll("[data-id].sel").forEach(b=>b.classList.remove("sel"));slip();rbets();toast("Bet placed")};
 $("#cp").onclick=()=>{try{navigator.clipboard.writeText($("#rc").value)}catch(e){}toast("Code copied")};
 let sw=false;$("#lang").onclick=()=>{sw=!sw;document.querySelectorAll("[data-sw]").forEach(e=>{e.dataset.en=e.dataset.en||e.textContent;e.textContent=sw?e.dataset.sw:e.dataset.en});$("#lang").textContent=sw?"EN":"SW";document.documentElement.lang=sw?"sw":"en"};
-const MAP={top:"home",promo:"home",dash:"account",wallet:"account",mybets:"bets",virt:"virtual",home:"home",live:"live",virtual:"virtual",casino:"casino",bets:"bets",account:"account",invite:"invite",admin:"admin"};
-(()=>{let c="home";[...document.querySelector("main").children].forEach(e=>{if(e.dataset.v)return;if(e.tagName=="H2")c={live:"live",dash:"account",virt:"virtual",casino:"casino",wallet:"account",mybets:"bets"}[e.id]||"invite";e.dataset.v=e.classList.contains("row2")?"home":c})})();
+const MAP={top:"home",promo:"home",dash:"account",wallet:"account",mybets:"bets",virt:"virtual",home:"home",live:"home",virtual:"virtual",casino:"casino",bets:"bets",account:"account",invite:"invite",admin:"admin"};
+(()=>{let c="home";[...document.querySelector("main").children].forEach(e=>{if(e.dataset.v)return;if(e.tagName=="H2")c={live:"home",dash:"account",virt:"virtual",casino:"casino",wallet:"account",mybets:"bets"}[e.id]||"invite";e.dataset.v=e.classList.contains("row2")?"home":c})})();
 function show(h){const v=MAP[h]||"home";document.querySelectorAll("main>*").forEach(e=>e.hidden=e.dataset.v!=v);document.querySelectorAll("#bb a,nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")=="#"+v));scrollTo(0,0)}
 addEventListener("hashchange",()=>show(location.hash.slice(1)));show(location.hash.slice(1));
 const HK="earena.hero";
@@ -259,6 +270,16 @@ function sethero(s){const i=$("#himg"),p=document.querySelector(".hero svg.pl"),
 try{sethero(localStorage.getItem(HK))}catch(e){}
 $("#af").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1200/im.width),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);const d=c.toDataURL("image/jpeg",.82);sethero(d);try{localStorage.setItem(HK,d);toast("Hero image saved on this device")}catch(x){toast("Image shown, but too large to save.")}};im.src=r.result};r.readAsDataURL(f)};
 $("#ar").onclick=()=>{sethero(null);try{localStorage.removeItem(HK)}catch(e){}toast("Default hero restored")};
+D.Virtual=[0,1,2,3,4,5].map(i=>{const a=T[i*2],b=T[i*2+1];return[a,b,a.slice(0,2).toUpperCase(),b.slice(0,2).toUpperCase(),"vs","Next "+(i+1)*3+" min",+(1.4+(i*37%17)/10).toFixed(2),+(3+(i*13%9)/10).toFixed(2),+(1.6+(i*29%20)/10).toFixed(2)]});I.Virtual="\ud83c\udfae";
+const escH=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let ci=0;
+function setBanners(l){if(!l||!l.length)l=[{title:"First deposit bonus",body:"Deposit TZS 30,000 and get a TZS 40,000 bonus!"}];
+$("#cts").innerHTML=l.map(b=>`<div class="cs"${b.image_url?` style="background-image:linear-gradient(90deg,#04210fe6 0,#04210f40 75%),url('${escH(b.image_url)}')"`:""}><h3>${escH(b.title)}</h3><p>${escH(b.body)}</p><button class="btn" data-dep>Deposit</button></div>`).join("");
+$("#cdots").innerHTML=l.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("");ci=0;$("#cts").scrollLeft=0}
+$("#cts").onscroll=()=>{const c=$("#cts");ci=Math.round(c.scrollLeft/c.clientWidth);document.querySelectorAll("#cdots i").forEach((d,i)=>d.classList.toggle("on",i==ci))};
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(()=>{const c=$("#cts"),n=c.children.length;if(n>1&&!c.matches(":active"))c.scrollTo({left:((ci+1)%n)*c.clientWidth,behavior:"smooth"})},4500);
+document.addEventListener("click",e=>{if(e.target.closest("[data-dep]"))location.hash="wallet"});
+setBanners([]);
 setBal();vdraw();rbets();rtx();
 (()=>{let seen=0;try{seen=sessionStorage.getItem("earena.spl")}catch(e){}const sp=$("#spl");if(seen||location.hash=="#admin")return sp.remove();const a=sp.querySelector(".sa"),i=$("#himg");if(!i.hidden){const m=i.cloneNode();m.removeAttribute("id");m.hidden=false;a.append(m)}else{const s=document.querySelector(".hero svg.pl").cloneNode(true);s.style.display="";s.setAttribute("preserveAspectRatio","xMidYMax slice");a.append(s)}
 const go=()=>{sp.classList.add("out");setTimeout(()=>sp.remove(),450);try{sessionStorage.setItem("earena.spl","1")}catch(e){}scrollTo(0,0)};$("#sj").onclick=$("#sk").onclick=go})();

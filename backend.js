@@ -34,12 +34,12 @@ async function loadMe(){
     me=p.data;if(me){bal=+me.balance;
       bets.push(...(b.data||[]).map(x=>({n:x.selections.map(s=>s.name+" ("+s.pick+")").join(", ")+" \u2022 "+x.status,o:+x.odds,s:+x.stake,p:x.status=="won"?+x.payout:x.stake*x.odds})));
       txs.push(...(t.data||[]).map(x=>[x.type=="deposit"?"d":"w",x.network+" \u2022 "+x.status,+x.amount]))}}
-  setBal();rbets();rtx();
+  setBal();rbets();rtx();document.body.classList.toggle("in",!!me);if(me){const sp=q("#spl");if(sp)sp.remove()}
   const isA=!!me&&me.role=="admin";[...adm.children].forEach(c=>c.hidden=c.id=="an"?isA:!isA);if(isA)adminUI()}
 
 async function loadMatches(){
   const {data,error}=await SB.from("matches").select("*").eq("status","open").order("starts_at");if(error||!data)return;
-  for(const k in D)D[k]=[];
+  for(const k in D)if(k!="Virtual")D[k]=[];
   data.forEach(m=>{const s=D[m.sport]?m.sport:"Football",i=D[s].length;
     D[s].push([esc(m.home),esc(m.away),esc(m.home.slice(0,2).toUpperCase()),esc(m.away.slice(0,2).toUpperCase()),esc(m.score||"vs"),
       m.starts_at?new Date(m.starts_at).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Soon",+m.o1,m.ox?+m.ox:0,+m.o2]);
@@ -74,16 +74,26 @@ function adminUI(){
   q("#madd").onclick=async()=>{const {error}=await SB.from("matches").insert({league:q("#m1").value,sport:q("#ms").value,home:q("#mh").value.trim(),away:q("#ma").value.trim(),
     starts_at:q("#md").value?new Date(q("#md").value).toISOString():null,o1:+q("#mo1").value,ox:+q("#mox").value||null,o2:+q("#mo2").value});
     toast(error?error.message:"Match added");await loadMatches();adminLists()};
+adm.insertAdjacentHTML("beforeend",`<h3>Deposit bonus</h3><div class="two"><input id="bmn" inputmode="numeric" placeholder="Minimum first deposit (TZS)"><input id="bma" inputmode="numeric" placeholder="Bonus amount (TZS)"></div><button class="btn" id="bsv" style="margin-top:8px">Save bonus</button><h3>Home banners (max 6)</h3><div id="bl2"></div><div class="two"><input id="bt" placeholder="Title"><input id="bb2" placeholder="Text"></div><input id="bf" type="file" accept="image/*" style="margin-top:8px"><button class="btn" id="bad" style="margin-top:8px">Add banner</button>`);
+  SB.from("settings").select("*").in("key",["bonus_min","bonus_amount"]).then(({data})=>(data||[]).forEach(x=>{if(x.key=="bonus_min")q("#bmn").value=x.value;else q("#bma").value=x.value}));
+  q("#bsv").onclick=async()=>{const r=await SB.from("settings").upsert([{key:"bonus_min",value:q("#bmn").value||"0"},{key:"bonus_amount",value:q("#bma").value||"0"}]);toast(r.error?r.error.message:"Bonus saved")};
+  const up=f=>new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/im.width),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(async b=>{const n="b-"+Date.now()+".jpg",u=await SB.storage.from("banners").upload(n,b,{contentType:"image/jpeg"});res(u.error?null:SB.storage.from("banners").getPublicUrl(n).data.publicUrl)},"image/jpeg",.82)};im.src=URL.createObjectURL(f)});
+  q("#bad").onclick=async()=>{const f=q("#bf").files[0];let url=null;if(f){url=await up(f);if(!url)return toast("Image upload failed")}
+    const r=await SB.from("banners").insert({image_url:url,title:q("#bt").value.trim(),body:q("#bb2").value.trim(),sort:Math.floor(Date.now()/1000)});
+    if(r.error)return toast(r.error.message);q("#bt").value=q("#bb2").value=q("#bf").value="";toast("Banner added");await loadBanners();adminLists()};
   adminLists()}
+async function loadBanners(){const {data}=await SB.from("banners").select("*").eq("active",true).order("sort").order("id");setBanners(data||[])}
 async function adminLists(){
-  const [m,t]=await Promise.all([SB.from("matches").select("*").eq("status","open").order("starts_at"),SB.from("transactions").select("*").eq("status","pending").order("created_at")]);
+  const [m,t,bn]=await Promise.all([SB.from("matches").select("*").eq("status","open").order("starts_at"),SB.from("transactions").select("*").eq("status","pending").order("created_at"),SB.from("banners").select("*").order("sort")]);
   q("#mo").innerHTML=(m.data||[]).map(x=>`<div class="sl"><span>${esc(x.home)} v ${esc(x.away)}</span><span>${["1","X","2"].map(r=>`<button class="btn ghost" data-set="${x.id}:${r}">${r}</button>`).join(" ")}</span></div>`).join("")||"None";
-  q("#pt").innerHTML=(t.data||[]).map(x=>`<div class="sl"><span>${esc(x.type)} ${esc(x.amount)} \u2022 ${esc(x.network)} ${esc(x.phone)}</span><span><button class="btn" data-rv="${x.id}:1">OK</button> <button class="btn ghost" data-rv="${x.id}:0">No</button></span></div>`).join("")||"None"}
+  q("#pt").innerHTML=(t.data||[]).map(x=>`<div class="sl"><span>${esc(x.type)} ${esc(x.amount)} \u2022 ${esc(x.network)} ${esc(x.phone)}</span><span><button class="btn" data-rv="${x.id}:1">OK</button> <button class="btn ghost" data-rv="${x.id}:0">No</button></span></div>`).join("")||"None";
+  q("#bl2").innerHTML=(bn.data||[]).map(x=>`<div class="sl"><span>${esc(x.title)||"(no title)"}</span><button class="btn ghost" data-bd="${x.id}">Delete</button></div>`).join("")||"None"}
 document.addEventListener("click",async e=>{
-  const s=e.target.closest("[data-set]"),r=e.target.closest("[data-rv]");
+  const s=e.target.closest("[data-set]"),r=e.target.closest("[data-rv]"),d2=e.target.closest("[data-bd]");
+  if(d2){const r2=await SB.from("banners").delete().eq("id",+d2.dataset.bd);toast(r2.error?r2.error.message:"Banner deleted");await loadBanners();adminLists()}
   if(s){const[i,res]=s.dataset.set.split(":");if(!confirm("Settle this match with result "+res+"?"))return;
     const {error}=await SB.rpc("settle_match",{p_id:+i,p_result:res});toast(error?error.message:"Match settled");await loadMatches();adminLists()}
   if(r){const[i,ok]=r.dataset.rv.split(":");const {error}=await SB.rpc("review_tx",{p_id:+i,p_ok:ok=="1"});toast(error?error.message:"Done");adminLists()}});
 
-await loadMe();loadMatches();loadHero();
+await loadMe();loadMatches();loadHero();loadBanners();
 })();
