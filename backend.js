@@ -57,9 +57,14 @@ q("#pb").onclick=async()=>{
 const mv2=async k=>{
   if(!me)return openAuth("login");const a=+q("#am").value,w=q("#wm"),p=q("#ph").value.trim();
   if(!(a>0))return w.textContent="Enter an amount.";if(p.length<9)return w.textContent="Enter a valid phone number.";
-  const {error}=await SB.rpc("request_tx",{p_type:k=="d"?"deposit":"withdraw",p_network:q("#net").value,p_phone:p,p_amount:a});
+  if(k=="d"){w.textContent="Sending request...";
+    const r=await SB.functions.invoke("deposit",{body:{network:q("#net").value,phone:p,amount:a}});
+    if(r.error){let m="Payment request failed. Try again.";try{const j=await r.error.context.json();if(j.error)m=j.error}catch(e){}return w.textContent=m}
+    w.textContent="Check your phone and enter your mobile money PIN to pay. Your balance updates automatically.";q("#am").value="";
+    let n=0;const iv=setInterval(async()=>{await loadMe();if(++n>24)clearInterval(iv)},5000);return}
+  const {error}=await SB.rpc("request_tx",{p_type:"withdraw",p_network:q("#net").value,p_phone:p,p_amount:a});
   if(error)return w.textContent=error.message;
-  w.textContent=k=="d"?(E.payNote||"Request sent. Wait for approval."):"Withdrawal requested. It will be reviewed shortly.";q("#am").value="";await loadMe()};
+  w.textContent="Withdrawal requested. It will be paid after review.";q("#am").value="";await loadMe()};
 q("#dp").onclick=()=>mv2("d");q("#wd").onclick=()=>mv2("w");
 
 function adminUI(){
@@ -70,7 +75,7 @@ function adminUI(){
         const url=SB.storage.from("banners").getPublicUrl(n).data.publicUrl,r=await SB.from("settings").upsert({key:"hero_url",value:url});
         toast(r.error?r.error.message:"Hero image updated for everyone");sethero(url)},"image/jpeg",.82)};im.src=URL.createObjectURL(f)};
   q("#ar").onclick=async()=>{await SB.from("settings").upsert({key:"hero_url",value:""});sethero(null);toast("Default hero restored")};
-  adm.insertAdjacentHTML("beforeend",`<h3>Add match</h3><div class="two"><input id="m1" placeholder="League"><select id="ms"><option>Football</option><option>Basketball</option><option>Tennis</option><option>Cricket</option></select><input id="mh" placeholder="Home team"><input id="ma" placeholder="Away team"><input id="md" type="datetime-local"><input id="mo1" inputmode="decimal" placeholder="Odds 1"><input id="mox" inputmode="decimal" placeholder="Odds X (optional)"><input id="mo2" inputmode="decimal" placeholder="Odds 2"></div><button class="btn" id="madd" style="margin-top:8px">Add match</button><h3>Open matches (tap result to settle)</h3><div id="mo"></div><h3>Pending payments</h3><div id="pt"></div>`);
+  adm.insertAdjacentHTML("beforeend",`<h3>Add match</h3><div class="two"><input id="m1" placeholder="League"><select id="ms"><option>Football</option><option>Basketball</option><option>Tennis</option><option>Cricket</option></select><input id="mh" placeholder="Home team"><input id="ma" placeholder="Away team"><input id="md" type="datetime-local"><input id="mo1" inputmode="decimal" placeholder="Odds 1"><input id="mox" inputmode="decimal" placeholder="Odds X (optional)"><input id="mo2" inputmode="decimal" placeholder="Odds 2"></div><button class="btn" id="madd" style="margin-top:8px">Add match</button><h3>Open matches (tap result to settle)</h3><div id="mo"></div><h3>Pending withdrawals (pay by hand, then press Paid)</h3><div id="pt"></div>`);
   q("#madd").onclick=async()=>{const {error}=await SB.from("matches").insert({league:q("#m1").value,sport:q("#ms").value,home:q("#mh").value.trim(),away:q("#ma").value.trim(),
     starts_at:q("#md").value?new Date(q("#md").value).toISOString():null,o1:+q("#mo1").value,ox:+q("#mox").value||null,o2:+q("#mo2").value});
     toast(error?error.message:"Match added");await loadMatches();adminLists()};
@@ -84,9 +89,9 @@ adm.insertAdjacentHTML("beforeend",`<h3>Deposit bonus</h3><div class="two"><inpu
   adminLists()}
 async function loadBanners(){const {data}=await SB.from("banners").select("*").eq("active",true).order("sort").order("id");setBanners(data||[])}
 async function adminLists(){
-  const [m,t,bn]=await Promise.all([SB.from("matches").select("*").eq("status","open").order("starts_at"),SB.from("transactions").select("*").eq("status","pending").order("created_at"),SB.from("banners").select("*").order("sort")]);
+  const [m,t,bn]=await Promise.all([SB.from("matches").select("*").eq("status","open").order("starts_at"),SB.from("transactions").select("*").eq("status","pending").eq("type","withdraw").order("created_at"),SB.from("banners").select("*").order("sort")]);
   q("#mo").innerHTML=(m.data||[]).map(x=>`<div class="sl"><span>${esc(x.home)} v ${esc(x.away)}</span><span>${["1","X","2"].map(r=>`<button class="btn ghost" data-set="${x.id}:${r}">${r}</button>`).join(" ")}</span></div>`).join("")||"None";
-  q("#pt").innerHTML=(t.data||[]).map(x=>`<div class="sl"><span>${esc(x.type)} ${esc(x.amount)} \u2022 ${esc(x.network)} ${esc(x.phone)}</span><span><button class="btn" data-rv="${x.id}:1">OK</button> <button class="btn ghost" data-rv="${x.id}:0">No</button></span></div>`).join("")||"None";
+  q("#pt").innerHTML=(t.data||[]).map(x=>`<div class="sl"><span>${esc(x.type)} ${esc(x.amount)} \u2022 ${esc(x.network)} ${esc(x.phone)}</span><span><button class="btn" data-rv="${x.id}:1">Paid</button> <button class="btn ghost" data-rv="${x.id}:0">Reject</button></span></div>`).join("")||"None";
   q("#bl2").innerHTML=(bn.data||[]).map(x=>`<div class="sl"><span>${esc(x.title)||"(no title)"}</span><button class="btn ghost" data-bd="${x.id}">Delete</button></div>`).join("")||"None"}
 document.addEventListener("click",async e=>{
   const s=e.target.closest("[data-set]"),r=e.target.closest("[data-rv]"),d2=e.target.closest("[data-bd]");
