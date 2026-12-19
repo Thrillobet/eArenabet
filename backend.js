@@ -42,32 +42,57 @@ async function loadMe(){
 
 async function loadMatches(){
   const {data,error}=await SB.from("matches").select("*").eq("status","open").or("starts_at.is.null,starts_at.gt."+new Date().toISOString()).order("starts_at");if(error||!data)return;
-  for(const k in D)if(k!="Virtual"&&k!="Live"&&k!="Results")D[k]=[];
+  for(const k in D)if(k!="Virtual"&&k!="Live"&&k!="Results")D[k]=[];for(const k in MR)delete MR[k];
   data.forEach(m=>{const s=D[m.sport]?m.sport:"Football",i=D[s].length;
     D[s].push([esc(m.home),esc(m.away),esc(m.home.slice(0,2).toUpperCase()),esc(m.away.slice(0,2).toUpperCase()),esc(m.score||"vs"),
       m.starts_at?new Date(m.starts_at).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Soon",+m.o1,m.ox?+m.ox:0,+m.o2]);
-    ["1","X","2"].forEach(l=>K[s+i+l]={m:m.id,p:l})});
+    ["1","X","2"].forEach(l=>K[s+i+l]={m:m.id,p:l});(MR[s]=MR[s]||[]).push(m)});
   draw()}
 const keepD={...D};for(const k in keepD)delete D[k];D.Live=[];Object.assign(D,keepD);D.Results=[];I.Live="\ud83d\udd34";I.Results="\ud83c\udfc1";
-document.head.insertAdjacentHTML("beforeend","<style>.ro .od{display:none}</style>");
-const od0=draw;draw=()=>{od0();q("#matches").classList.toggle("ro",cur=="Live"||cur=="Results")};
+document.head.insertAdjacentHTML("beforeend","<style>.ro .od{display:none}.mm{background:transparent;color:var(--g);width:100%;padding:8px;margin-top:6px;font-size:13px}.mx{margin-top:6px}.mx b{display:block;margin:10px 0 4px;font-size:13px;color:var(--m)}.od.g3{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}</style>");
+const od0=draw;draw=()=>{od0();const ro=cur=="Live"||cur=="Results";q("#matches").classList.toggle("ro",ro);if(!ro&&cur!="Virtual")renderCards()};
 const LV=["1H","HT","2H","ET","BT","P","LIVE","INT"],FIN=["FT","AET","PEN"],ini=s=>esc(s.slice(0,2).toUpperCase());
-function lrow(x){const lab=FIN.includes(x.live_status)?"Full time":x.live_status=="HT"?"Half time":"LIVE "+(x.elapsed||"")+"\u2019";return[esc(x.home),esc(x.away),ini(x.home),ini(x.away),esc(x.score||"0 - 0"),lab,0,0,0]}
+function lrow(x){const lab=FIN.includes(x.live_status)?"Full time":x.live_status=="HT"?"Half time":"LIVE "+(x.elapsed||"")+"\u2019";return[esc(x.home),esc(x.away),ini(x.home),ini(x.away),esc(x.score||"0 - 0"),(x.league?esc(x.league)+" \u2022 ":"")+lab,0,0,0]}
 async function loadLive(){
   const now=new Date().toISOString();
-  const [l,r]=await Promise.all([SB.from("matches").select("*").eq("status","open").lte("starts_at",now).in("live_status",LV).order("starts_at"),
+  const [l,r]=await Promise.all([SB.from("live_feed").select("*").order("league").order("home"),
     SB.from("matches").select("*").in("live_status",FIN).not("score","is",null).order("starts_at",{ascending:false}).limit(15)]);
-  D.Live=(l.data||[]).map(lrow);D.Results=(r.data||[]).map(lrow);
+  D.Live=(l.data||[]).map(x=>lrow({...x,score:x.hg+" - "+x.ag}));D.Results=(r.data||[]).map(lrow);
   if(cur=="Live"||cur=="Results")draw()}
+const MR={},MKS=["Double Chance","Goals Over/Under","Both Teams Score"];
+const LB={"Match Winner":{Home:"1",Draw:"X",Away:"2"},"Double Chance":{"Home/Draw":"1X","Home/Away":"12","Draw/Away":"X2"},"Both Teams Score":{Yes:"GG (Yes)",No:"NG (No)"}},
+  MN={"Match Winner":"1X2","Double Chance":"Double chance","Goals Over/Under":"Total goals","Both Teams Score":"Both teams score"},
+  ORD={"Home/Draw":0,"Home/Away":1,"Draw/Away":2,Yes:0,No:1};
+const lab2=(mk,oc)=>(LB[mk]||{})[oc]||oc;
+function mbtn(m,mk,oc,pr){
+  if(!pr)return '<button disabled style="opacity:.35"><span>'+esc(lab2(mk,oc))+'</span><span>\u2013</span></button>';
+  const k="M"+m.id+"|"+mk+"|"+oc;
+  return `<button data-mk="${esc(k)}" data-m="${m.id}" data-mkt="${esc(mk)}" data-oc="${esc(oc)}" data-p="${pr}" data-n="${esc(m.home+" v "+m.away+" \u2014 "+MN[mk]+" "+lab2(mk,oc))}" class="${sel.has(k)?"sel":""}"><span>${esc(lab2(mk,oc))}</span><span>${(+pr).toFixed(2)}</span></button>`}
+function renderCards(){
+  const rows=MR[cur]||[];
+  q("#matches").innerHTML=rows.length?rows.map(m=>`<div class="m"><div class="mt"><div class="a">${esc(m.home)}<span class="cr">${ini(m.home)}</span></div><div class="sc">vs<span class="min">${m.starts_at?new Date(m.starts_at).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Soon"}</span></div><div class="b"><span class="cr">${ini(m.away)}</span>${esc(m.away)}</div></div><div class="od">${mbtn(m,"Match Winner","Home",m.o1)}${mbtn(m,"Match Winner","Draw",m.ox)}${mbtn(m,"Match Winner","Away",m.o2)}</div><button class="mm" data-more="${m.id}">More markets \u25be</button><div class="mx" id="mx${m.id}" hidden></div></div>`).join(""):'<p style="color:var(--m)">No matches yet. Check back soon.</p>'}
+async function toggleMore(id){
+  const box=q("#mx"+id);if(!box.hidden){box.hidden=true;return}
+  box.hidden=false;box.innerHTML='<span style="color:var(--m)">Loading...</span>';
+  const {data}=await SB.from("odds").select("market,outcome,price").eq("match_id",id);
+  const m=(MR[cur]||[]).find(x=>x.id==id),g={};(data||[]).forEach(r=>(g[r.market]=g[r.market]||[]).push(r));
+  const ky=r=>{const p=r.outcome.split(" ");return ORD[r.outcome]??((parseFloat(p[1])||0)+(p[0]=="Under"?.01:0))};
+  box.innerHTML=MKS.filter(k=>g[k]).map(k=>`<b>${MN[k]}</b><div class="od g3">${g[k].sort((a,b)=>ky(a)-ky(b)).map(r=>mbtn(m,k,r.outcome,r.price)).join("")}</div>`).join("")||'<span style="color:var(--m)">No more markets for this match.</span>'}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-mk]");
+  if(b){const k=b.dataset.mk,mid=b.dataset.m;
+    if(sel.has(k))sel.delete(k);else{for(const [kk,x] of [...sel])if(x.m==mid)sel.delete(kk);sel.set(k,{n:b.dataset.n,o:+b.dataset.p,m:+mid,mk:b.dataset.mkt,oc:b.dataset.oc})}
+    document.querySelectorAll("[data-mk]").forEach(x=>x.classList.toggle("sel",sel.has(x.dataset.mk)));slip();return}
+  const mo=e.target.closest("[data-more]");if(mo)toggleMore(mo.dataset.more)});
 async function loadHero(){
   const {data}=await SB.from("settings").select("value").eq("key","hero_url").maybeSingle();
   if(data&&data.value){sethero(data.value);const a=q("#spl .sa");if(a){a.innerHTML="";const i=document.createElement("img");i.src=data.value;a.append(i)}}}
 
 q("#pb").onclick=async()=>{
   if(!me)return openAuth("login");if(!sel.size)return;const c=calc();if(!(c.s>0))return toast("Enter your stake.");
-  const picks=[];for(const k of sel.keys()){const x=K[k];if(!x)return toast("Only real matches can be bet on for now.");picks.push({match_id:x.m,pick:x.p})}
+  const picks=[];for(const [k,x] of sel){if(x.mk)picks.push({match_id:x.m,market:x.mk,outcome:x.oc});else{const y=K[k];if(!y)return toast("Only real matches can be bet on for now.");picks.push({match_id:y.m,pick:y.p})}}
   const {error}=await SB.rpc("place_bet",{p_sel:picks,p_stake:c.s});if(error)return toast(error.message);
-  sel.clear();q("#st").value="";document.querySelectorAll("[data-id].sel").forEach(b=>b.classList.remove("sel"));slip();await loadMe();toast("Bet placed")};
+  sel.clear();q("#st").value="";document.querySelectorAll("[data-id].sel,[data-mk].sel").forEach(b=>b.classList.remove("sel"));slip();await loadMe();toast("Bet placed")};
 const mv2=async k=>{
   if(!me)return openAuth("login");const a=+q("#am").value,w={set textContent(v){q("#wm").textContent=v;toast(v)}},p=q("#ph").value.trim();
   if(!(a>0))return w.textContent="Enter an amount.";if(p.length<9)return w.textContent="Enter a valid phone number.";
@@ -93,11 +118,11 @@ function adminUI(){
   q("#madd").onclick=async()=>{const {error}=await SB.from("matches").insert({league:q("#m1").value,sport:q("#ms").value,home:q("#mh").value.trim(),away:q("#ma").value.trim(),
     starts_at:q("#md").value?new Date(q("#md").value).toISOString():null,o1:+q("#mo1").value,ox:+q("#mox").value||null,o2:+q("#mo2").value});
     toast(error?error.message:"Match added");await loadMatches();adminLists()};
-adm.insertAdjacentHTML("beforeend",`<h3>Deposit bonus</h3><div class="two"><input id="bmn" inputmode="numeric" placeholder="Minimum first deposit (TZS)"><input id="bma" inputmode="numeric" placeholder="Bonus amount (TZS)"></div><button class="btn" id="bsv" style="margin-top:8px">Save bonus</button><h3>Match feed (API-Football)</h3><div class="two"><input id="fl" placeholder="League IDs, e.g. 39,140,135"><input id="fm" inputmode="decimal" placeholder="Odds margin % (0 = none)"></div><button class="btn" id="fsy" style="margin-top:8px">Sync matches now</button> <button class="btn ghost" id="fls" style="margin-top:8px">Update live scores</button><h3>Home banners (max 6)</h3><div id="bl2"></div><div class="two"><input id="bt" placeholder="Title"><input id="bb2" placeholder="Text"></div><input id="bf" type="file" accept="image/*" style="margin-top:8px"><button class="btn" id="bad" style="margin-top:8px">Add banner</button>`);
-  SB.from("settings").select("*").in("key",["bonus_min","bonus_amount","api_leagues","odds_margin"]).then(({data})=>(data||[]).forEach(x=>{const f={bonus_min:"#bmn",bonus_amount:"#bma",api_leagues:"#fl",odds_margin:"#fm"}[x.key];if(f)q(f).value=x.value}));
+adm.insertAdjacentHTML("beforeend",`<h3>Deposit bonus</h3><div class="two"><input id="bmn" inputmode="numeric" placeholder="Minimum first deposit (TZS)"><input id="bma" inputmode="numeric" placeholder="Bonus amount (TZS)"></div><button class="btn" id="bsv" style="margin-top:8px">Save bonus</button><h3>Match feed (API-Football)</h3><div class="two"><input id="fl" placeholder="League IDs, e.g. 39,140,135 (or ALL)"><input id="fm" inputmode="decimal" placeholder="Odds margin % (0 = none)"></div><div class="two" style="margin-top:8px"><input id="fd" inputmode="numeric" placeholder="Daily API limit (free 100, Pro 7500)"><input id="fx" inputmode="numeric" placeholder="Max matches per sync (free 30)"><input id="fh" inputmode="numeric" placeholder="Days ahead (free 1)"><select id="fa"><option value="off">Auto-settle OFF (I confirm results)</option><option value="on">Auto-settle ON</option></select></div><button class="btn" id="fsy" style="margin-top:8px">Sync matches now</button> <button class="btn ghost" id="fls" style="margin-top:8px">Update live scores</button><h3>Home banners (max 6)</h3><div id="bl2"></div><div class="two"><input id="bt" placeholder="Title"><input id="bb2" placeholder="Text"></div><input id="bf" type="file" accept="image/*" style="margin-top:8px"><button class="btn" id="bad" style="margin-top:8px">Add banner</button>`);
+  SB.from("settings").select("*").in("key",["bonus_min","bonus_amount","api_leagues","odds_margin","api_daily_limit","api_max_fixtures","api_days_ahead","auto_settle"]).then(({data})=>(data||[]).forEach(x=>{const f={bonus_min:"#bmn",bonus_amount:"#bma",api_leagues:"#fl",odds_margin:"#fm",api_daily_limit:"#fd",api_max_fixtures:"#fx",api_days_ahead:"#fh",auto_settle:"#fa"}[x.key];if(f)q(f).value=x.value}));
   q("#bsv").onclick=async()=>{const r=await SB.from("settings").upsert([{key:"bonus_min",value:q("#bmn").value||"0"},{key:"bonus_amount",value:q("#bma").value||"0"}]);toast(r.error?r.error.message:"Bonus saved")};
-  q("#fsy").onclick=async()=>{await SB.from("settings").upsert([{key:"api_leagues",value:q("#fl").value||"39,140,135,78,61,2"},{key:"odds_margin",value:q("#fm").value||"0"}]);toast("Syncing...");const r=await SB.functions.invoke("sync-matches");if(r.error){let m="Sync failed";try{const j=await r.error.context.json();if(j.error)m=j.error}catch(e){}return toast(m)}toast("Found "+r.data.found+" in your leagues, added "+r.data.upserted+", results "+r.data.results+" ("+r.data.calls+" API calls)"+(r.data.note?" | "+r.data.note:""));await loadMatches();adminLists()};
-  q("#fls").onclick=async()=>{toast("Updating...");const r=await SB.functions.invoke("live-scores");if(r.error){let m="Update failed";try{const j=await r.error.context.json();if(j.error)m=j.error}catch(e){}return toast(m)}toast(r.data.skipped?"No match is live right now":"Updated "+r.data.updated+" matches ("+r.data.calls+" API calls)");await loadLive();adminLists()};
+  q("#fsy").onclick=async()=>{await SB.from("settings").upsert([{key:"api_leagues",value:q("#fl").value||"39,140,135,78,61,2"},{key:"odds_margin",value:q("#fm").value||"0"},{key:"api_daily_limit",value:q("#fd").value||"100"},{key:"api_max_fixtures",value:q("#fx").value||"30"},{key:"api_days_ahead",value:q("#fh").value||"1"},{key:"auto_settle",value:q("#fa").value}]);toast("Syncing...");const r=await SB.functions.invoke("sync-matches");if(r.error){let m="Sync failed";try{const j=await r.error.context.json();if(j.error)m=j.error}catch(e){}return toast(m)}toast("Found "+r.data.found+" in your leagues, added "+r.data.upserted+" ("+r.data.markets+" odds), results "+r.data.results+" ("+r.data.calls+" API calls)"+(r.data.note?" | "+r.data.note:""));await loadMatches();adminLists()};
+  q("#fls").onclick=async()=>{toast("Updating...");const r=await SB.functions.invoke("live-scores");if(r.error){let m="Update failed";try{const j=await r.error.context.json();if(j.error)m=j.error}catch(e){}return toast(m)}toast(r.data.skipped?(r.data.note||"Skipped"):r.data.live+" live now, updated "+r.data.updated+" ("+r.data.calls+" API calls)");await loadLive();adminLists()};
   const up=f=>new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/im.width),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(async b=>{const n="b-"+Date.now()+".jpg",u=await SB.storage.from("banners").upload(n,b,{contentType:"image/jpeg"});res(u.error?null:SB.storage.from("banners").getPublicUrl(n).data.publicUrl)},"image/jpeg",.82)};im.src=URL.createObjectURL(f)});
   q("#bad").onclick=async()=>{const f=q("#bf").files[0];let url=null;if(f){url=await up(f);if(!url)return toast("Image upload failed")}
     const r=await SB.from("banners").insert({image_url:url,title:q("#bt").value.trim(),body:q("#bb2").value.trim(),sort:Math.floor(Date.now()/1000)});
@@ -106,7 +131,7 @@ adm.insertAdjacentHTML("beforeend",`<h3>Deposit bonus</h3><div class="two"><inpu
 async function loadBanners(){const {data}=await SB.from("banners").select("*").eq("active",true).order("sort").order("id");setBanners(data||[])}
 async function adminLists(){
   const [m,t,bn]=await Promise.all([SB.from("matches").select("*").eq("status","open").order("starts_at"),SB.from("transactions").select("*").eq("status","pending").eq("type","withdraw").order("created_at"),SB.from("banners").select("*").order("sort")]);
-  q("#mo").innerHTML=(m.data||[]).map(x=>`<div class="sl"><span>${esc(x.home)} v ${esc(x.away)}${x.score?" \u2022 "+esc(x.score):""}</span><span>${["1","X","2"].map(r=>`<button class="${r==x.suggest?"btn":"btn ghost"}" data-set="${x.id}:${r}">${r}</button>`).join(" ")}</span></div>`).join("")||"None";
+  q("#mo").innerHTML=(m.data||[]).map(x=>`<div class="sl"><span>${esc(x.home)} v ${esc(x.away)}${x.score?" \u2022 "+esc(x.score):""}</span><span>${x.external_id?(["FT","AET","PEN"].includes(x.live_status)?`<button class="btn" data-set="${x.id}:${x.suggest}">Confirm ${esc(x.score)}</button>`:"<small>in play / not finished</small>"):["1","X","2"].map(r=>`<button class="${r==x.suggest?"btn":"btn ghost"}" data-set="${x.id}:${r}">${r}</button>`).join(" ")}</span></div>`).join("")||"None";
   q("#pt").innerHTML=(t.data||[]).map(x=>`<div class="sl"><span>${esc(x.type)} ${esc(x.amount)} \u2022 ${esc(x.network)} ${esc(x.phone)}</span><span><button class="btn" data-rv="${x.id}:1">Paid</button> <button class="btn ghost" data-rv="${x.id}:0">Reject</button></span></div>`).join("")||"None";
   q("#bl2").innerHTML=(bn.data||[]).map(x=>`<div class="sl"><span>${esc(x.title)||"(no title)"}</span><button class="btn ghost" data-bd="${x.id}">Delete</button></div>`).join("")||"None"}
 document.addEventListener("click",async e=>{
@@ -116,5 +141,5 @@ document.addEventListener("click",async e=>{
     const {error}=await SB.rpc("settle_match",{p_id:+i,p_result:res});toast(error?error.message:"Match settled");await loadMatches();adminLists()}
   if(r){const[i,ok]=r.dataset.rv.split(":");const {error}=await SB.rpc("review_tx",{p_id:+i,p_ok:ok=="1"});toast(error?error.message:"Done");adminLists()}});
 
-await loadMe();cs.textContent="\u25cf Connected";cs.style.color="var(--g)";loadMatches();loadHero();loadBanners();loadLive();setInterval(loadLive,30000);
+await loadMe();cs.textContent="\u25cf Connected";cs.style.color="var(--g)";loadMatches();loadHero();loadBanners();loadLive();setInterval(loadLive,15000);
 })();
