@@ -49,7 +49,7 @@ async function loadMatches(){
     ["1","X","2"].forEach(l=>K[s+i+l]={m:m.id,p:l});(MR[s]=MR[s]||[]).push(m)});
   draw()}
 const keepD={...D};for(const k in keepD)delete D[k];D.Live=[];Object.assign(D,keepD);D.Results=[];I.Live="\ud83d\udd34";I.Results="\ud83c\udfc1";
-document.head.insertAdjacentHTML("beforeend","<style>.ro .od{display:none}.mm{background:transparent;color:var(--g);width:100%;padding:8px;margin-top:6px;font-size:13px}.mx{margin-top:6px}.mx b{display:block;margin:10px 0 4px;font-size:13px;color:var(--m)}.od.g3{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}</style>");
+document.head.insertAdjacentHTML("beforeend","<style>.ro .od{display:none}.mm{background:transparent;color:var(--g);width:100%;padding:8px;margin-top:6px;font-size:13px}.mx{margin-top:6px}.mx b{display:block;margin:10px 0 4px;font-size:13px;color:var(--m)}.od.g3{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.lg{margin:14px 0 6px;font-size:15px;color:var(--g)}</style>");
 const od0=draw;draw=()=>{od0();const ro=cur=="Live"||cur=="Results";q("#matches").classList.toggle("ro",ro);if(!ro&&cur!="Virtual")renderCards()};
 const LV=["1H","HT","2H","ET","BT","P","LIVE","INT"],FIN=["FT","AET","PEN"],ini=s=>esc(s.slice(0,2).toUpperCase());
 function lrow(x){const lab=FIN.includes(x.live_status)?"Full time":x.live_status=="HT"?"Half time":"LIVE "+(x.elapsed||"")+"\u2019";return[esc(x.home),esc(x.away),ini(x.home),ini(x.away),esc(x.score||"0 - 0"),(x.league?esc(x.league)+" \u2022 ":"")+lab,0,0,0]}
@@ -68,9 +68,15 @@ function mbtn(m,mk,oc,pr){
   if(!pr)return '<button disabled style="opacity:.35"><span>'+esc(lab2(mk,oc))+'</span><span>\u2013</span></button>';
   const k="M"+m.id+"|"+mk+"|"+oc;
   return `<button data-mk="${esc(k)}" data-m="${m.id}" data-mkt="${esc(mk)}" data-oc="${esc(oc)}" data-p="${pr}" data-n="${esc(m.home+" v "+m.away+" \u2014 "+MN[mk]+" "+lab2(mk,oc))}" class="${sel.has(k)?"sel":""}"><span>${esc(lab2(mk,oc))}</span><span>${(+pr).toFixed(2)}</span></button>`}
+let LIM=60;
+function card(m){return `<div class="m"><div class="mt"><div class="a">${esc(m.home)}<span class="cr">${ini(m.home)}</span></div><div class="sc">vs<span class="min">${m.starts_at?new Date(m.starts_at).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Soon"}</span></div><div class="b"><span class="cr">${ini(m.away)}</span>${esc(m.away)}</div></div><div class="od">${mbtn(m,"Match Winner","Home",m.o1)}${mbtn(m,"Match Winner","Draw",m.ox)}${mbtn(m,"Match Winner","Away",m.o2)}</div><button class="mm" data-more="${m.id}">More markets \u25be</button><div class="mx" id="mx${m.id}" hidden></div></div>`}
 function renderCards(){
-  const rows=MR[cur]||[];
-  q("#matches").innerHTML=rows.length?rows.map(m=>`<div class="m"><div class="mt"><div class="a">${esc(m.home)}<span class="cr">${ini(m.home)}</span></div><div class="sc">vs<span class="min">${m.starts_at?new Date(m.starts_at).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Soon"}</span></div><div class="b"><span class="cr">${ini(m.away)}</span>${esc(m.away)}</div></div><div class="od">${mbtn(m,"Match Winner","Home",m.o1)}${mbtn(m,"Match Winner","Draw",m.ox)}${mbtn(m,"Match Winner","Away",m.o2)}</div><button class="mm" data-more="${m.id}">More markets \u25be</button><div class="mx" id="mx${m.id}" hidden></div></div>`).join(""):'<p style="color:var(--m)">No matches yet. Check back soon.</p>'}
+  const rows=(MR[cur]||[]).slice().sort((a,b)=>(a.league||"").localeCompare(b.league||"")||new Date(a.starts_at)-new Date(b.starts_at));
+  if(!rows.length){q("#matches").innerHTML='<p style="color:var(--m)">No matches yet. Check back soon.</p>';return}
+  let h="",last=null;
+  rows.slice(0,LIM).forEach(m=>{if(m.league!==last){last=m.league;h+=`<h4 class="lg">${esc(m.league||"Other")}</h4>`}h+=card(m)});
+  if(rows.length>LIM)h+=`<button class="mm" data-lim="1">Show more (${rows.length-LIM})</button>`;
+  q("#matches").innerHTML=h}
 async function toggleMore(id){
   const box=q("#mx"+id);if(!box.hidden){box.hidden=true;return}
   box.hidden=false;box.innerHTML='<span style="color:var(--m)">Loading...</span>';
@@ -83,6 +89,7 @@ document.addEventListener("click",e=>{
   if(b){const k=b.dataset.mk,mid=b.dataset.m;
     if(sel.has(k))sel.delete(k);else{for(const [kk,x] of [...sel])if(x.m==mid)sel.delete(kk);sel.set(k,{n:b.dataset.n,o:+b.dataset.p,m:+mid,mk:b.dataset.mkt,oc:b.dataset.oc})}
     document.querySelectorAll("[data-mk]").forEach(x=>x.classList.toggle("sel",sel.has(x.dataset.mk)));slip();return}
+  const lm=e.target.closest("[data-lim]");if(lm){LIM+=60;renderCards();return}
   const mo=e.target.closest("[data-more]");if(mo)toggleMore(mo.dataset.more)});
 async function loadHero(){
   const {data}=await SB.from("settings").select("value").eq("key","hero_url").maybeSingle();
@@ -132,11 +139,12 @@ async function loadBanners(){const {data}=await SB.from("banners").select("*").e
 async function showUsage(){const {data}=await SB.from("api_usage").select("*").eq("day",new Date().toISOString().slice(0,10));const u={};(data||[]).forEach(x=>u[x.kind]=x.calls);const e=q("#au");if(e)e.textContent="API requests used today (UTC day): sync "+(u.sync||0)+", live "+(u.live||0)}
 async function adminLists(){showUsage();
   const [m,t,bn]=await Promise.all([SB.from("matches").select("*").eq("status","open").order("starts_at"),SB.from("transactions").select("*").eq("status","pending").eq("type","withdraw").order("created_at"),SB.from("banners").select("*").order("sort")]);
-  q("#mo").innerHTML=(m.data||[]).map(x=>`<div class="sl"><span>${esc(x.home)} v ${esc(x.away)}${x.score?" \u2022 "+esc(x.score):""}</span><span>${x.external_id?(["FT","AET","PEN"].includes(x.live_status)?`<button class="btn" data-set="${x.id}:${x.suggest}">Confirm ${esc(x.score)}</button>`:"<small>in play / not finished</small>"):["1","X","2"].map(r=>`<button class="${r==x.suggest?"btn":"btn ghost"}" data-set="${x.id}:${r}">${r}</button>`).join(" ")}</span></div>`).join("")||"None";
+  q("#mo").innerHTML=(m.data||[]).map(x=>`<div class="sl"><span><button class="btn ghost" data-void="${x.id}">Void</button> ${esc(x.home)} v ${esc(x.away)}${x.score?" \u2022 "+esc(x.score):""}</span><span>${x.external_id?(["FT","AET","PEN"].includes(x.live_status)?`<button class="btn" data-set="${x.id}:${x.suggest}">Confirm ${esc(x.score)}</button>`:"<small>in play / not finished</small>"):["1","X","2"].map(r=>`<button class="${r==x.suggest?"btn":"btn ghost"}" data-set="${x.id}:${r}">${r}</button>`).join(" ")}</span></div>`).join("")||"None";
   q("#pt").innerHTML=(t.data||[]).map(x=>`<div class="sl"><span>${esc(x.type)} ${esc(x.amount)} \u2022 ${esc(x.network)} ${esc(x.phone)}</span><span><button class="btn" data-rv="${x.id}:1">Paid</button> <button class="btn ghost" data-rv="${x.id}:0">Reject</button></span></div>`).join("")||"None";
   q("#bl2").innerHTML=(bn.data||[]).map(x=>`<div class="sl"><span>${esc(x.title)||"(no title)"}</span><button class="btn ghost" data-bd="${x.id}">Delete</button></div>`).join("")||"None"}
 document.addEventListener("click",async e=>{
-  const s=e.target.closest("[data-set]"),r=e.target.closest("[data-rv]"),d2=e.target.closest("[data-bd]");
+  const s=e.target.closest("[data-set]"),r=e.target.closest("[data-rv]"),d2=e.target.closest("[data-bd]"),v2=e.target.closest("[data-void]");
+  if(v2){if(!confirm("Void this match and refund the bets on it?"))return;const r3=await SB.rpc("void_match_admin",{p_id:+v2.dataset.void});toast(r3.error?r3.error.message:"Match voided");await loadMatches();adminLists();return}
   if(d2){const r2=await SB.from("banners").delete().eq("id",+d2.dataset.bd);toast(r2.error?r2.error.message:"Banner deleted");await loadBanners();adminLists()}
   if(s){const[i,res]=s.dataset.set.split(":");if(!confirm("Settle this match with result "+res+"?"))return;
     const {error}=await SB.rpc("settle_match",{p_id:+i,p_result:res});toast(error?error.message:"Match settled");await loadMatches();adminLists()}
