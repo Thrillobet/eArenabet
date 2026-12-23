@@ -47,8 +47,9 @@ async function loadMatches(){
     D[s].push([esc(m.home),esc(m.away),esc(m.home.slice(0,2).toUpperCase()),esc(m.away.slice(0,2).toUpperCase()),esc(m.score||"vs"),
       m.starts_at?new Date(m.starts_at).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Soon",+m.o1,m.ox?+m.ox:0,+m.o2]);
     ["1","X","2"].forEach(l=>K[s+i+l]={m:m.id,p:l});(MR[s]=MR[s]||[]).push(m)});
+  MR.All=Object.values(MR).flat();
   draw()}
-const keepD={...D};for(const k in keepD)delete D[k];D.Live=[];Object.assign(D,keepD);delete D.Tennis;delete D.Cricket;for(const [k,e] of Object.entries({Volleyball:"🏐",Baseball:"⚾",Hockey:"🏒",Handball:"🤾",Rugby:"🏉",NFL:"🏈"})){D[k]=[];I[k]=e}D.Results=[];I.Live="\ud83d\udd34";I.Results="\ud83c\udfc1";
+const keepD={...D};for(const k in keepD)delete D[k];D.Live=[];D.All=[];Object.assign(D,keepD);delete D.Tennis;delete D.Cricket;for(const [k,e] of Object.entries({Volleyball:"🏐",Baseball:"⚾",Hockey:"🏒",Handball:"🤾",Rugby:"🏉",NFL:"🏈"})){D[k]=[];I[k]=e}D.Results=[];I.All="🌍";cur="All";I.Live="\ud83d\udd34";I.Results="\ud83c\udfc1";
 document.head.insertAdjacentHTML("beforeend","<style>.ro .od{display:none}.mm{background:transparent;color:var(--g);width:100%;padding:8px;margin-top:6px;font-size:13px}.mx{margin-top:6px}.mx b{display:block;margin:10px 0 4px;font-size:13px;color:var(--m)}.od.g3{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.lg{margin:14px 0 6px;font-size:15px;color:var(--g)}</style>");
 const od0=draw;draw=()=>{od0();const ro=cur=="Live"||cur=="Results";q("#matches").classList.toggle("ro",ro);if(!ro&&cur!="Virtual")renderCards()};
 const LV=["1H","HT","2H","ET","BT","P","LIVE","INT"],FIN=["FT","AET","PEN"],ini=s=>esc(s.slice(0,2).toUpperCase());
@@ -72,10 +73,11 @@ function mbtn(m,mk,oc,pr){
 let LIM=60;
 function card(m){return `<div class="m"><div class="mt"><div class="a">${esc(m.home)}<span class="cr">${ini(m.home)}</span></div><div class="sc">vs<span class="min">${m.starts_at?new Date(m.starts_at).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Soon"}</span></div><div class="b"><span class="cr">${ini(m.away)}</span>${esc(m.away)}</div></div><div class="od"${m.ox==null?' style="grid-template-columns:repeat(2,1fr)"':""}>${mbtn(m,"Match Winner","Home",m.o1)}${m.ox==null?"":mbtn(m,"Match Winner","Draw",m.ox)}${mbtn(m,"Match Winner","Away",m.o2)}</div><button class="mm" data-more="${m.id}">More markets \u25be</button><div class="mx" id="mx${m.id}" hidden></div></div>`}
 function renderCards(){
-  const rows=(MR[cur]||[]).slice().sort((a,b)=>(a.league||"").localeCompare(b.league||"")||new Date(a.starts_at)-new Date(b.starts_at));
+  const SO=["Football","Basketball","Volleyball","Baseball","Hockey","Handball","Rugby","NFL"];
+  const rows=(MR[cur]||[]).slice().sort((a,b)=>(cur=="All"?SO.indexOf(a.sport)-SO.indexOf(b.sport):0)||(a.league||"").localeCompare(b.league||"")||new Date(a.starts_at)-new Date(b.starts_at));
   if(!rows.length){q("#matches").innerHTML='<p style="color:var(--m)">No matches yet. Check back soon.</p>';return}
   let h="",last=null;
-  rows.slice(0,LIM).forEach(m=>{if(m.league!==last){last=m.league;h+=`<h4 class="lg">${esc(m.league||"Other")}</h4>`}h+=card(m)});
+  rows.slice(0,LIM).forEach(m=>{const gk=m.sport+"|"+m.league;if(gk!==last){last=gk;h+=`<h4 class="lg">${cur=="All"?(I[m.sport]||"")+" "+esc(m.sport)+" \u2022 ":""}${esc(m.league||"Other")}</h4>`}h+=card(m)});
   if(rows.length>LIM)h+=`<button class="mm" data-lim="1">Show more (${rows.length-LIM})</button>`;
   q("#matches").innerHTML=h}
 async function toggleMore(id){
