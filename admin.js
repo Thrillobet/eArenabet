@@ -30,10 +30,12 @@ const add=()=>{view.innerHTML=["Ligi","Timu ya nyumbani","Timu ya ugenini","","O
   if(error)return say(error.message);say("Mechi imeongezwa");i.forEach(e=>e.value="")}};
 const summary=async()=>{view.innerHTML="<p>Inapakia…</p>";const {data,error}=await SB.rpc("admin_summary");if(cur!=="sum")return;
  view.innerHTML=error?"<p>Run update-18.sql kwanza Supabase.</p>":[["Wachezaji wapya",data.players],["Bets za leo",data.bets],["Jumla ya stake (TZS)",data.stake],["Malipo ya bets za leo (TZS)",data.paid]].map(([a,b])=>`<p>${a}<br><b>${Number(b).toLocaleString()}</b></p>`).join("")};
-const T=[["📊","Today's summary","sum"],["⚙️","Mipangilio ya mfumo"],["👥","Players",players],["🎁","Bonus ya Referral"],["💬","Huduma kwa Wateja",inbox],["🤖","Maswali ya msaidizi"],["🤝","Affiliate"],["💸","Malipo ya affiliate"],["🖼️","Mabango ya Home"],["➕","Ongeza matches","add"],["📝","Matches za mkono","up"],["🔴","Live betting","live"],["🏁","Maliza matches","end"],["📜","Kumbukumbu za admin"]];
+const bots=async()=>{view.innerHTML="<p>Inapakia…</p>";const {data,error}=await SB.from("bot_chats").select("*").order("id",{ascending:false}).limit(100);if(cur!=="bot")return;
+ view.innerHTML=error?"<p>Run update-19.sql kwanza Supabase.</p>":(data||[]).map(c=>`<p><small>${new Date(c.created_at).toLocaleString()} · ${x(c.bot_name)} · mteja ${x(c.user_id.slice(0,8))} ${c.follow_up?"· 🔴 Fuatilia":""}</small><br><b>${x(c.question)}</b><br>${x(c.answer)}</p>`).join("")||"<p>Hakuna chat bado.</p>"};
+const T=[["📊","Today's summary","sum"],["⚙️","Mipangilio ya mfumo"],["👥","Players",players],["🎁","Bonus ya Referral"],["💬","Huduma kwa Wateja",inbox],["🤖","Chat za msaidizi","bot"],["🤝","Affiliate"],["💸","Malipo ya affiliate"],["🖼️","Mabango ya Home"],["➕","Ongeza matches","add"],["📝","Matches za mkono","up"],["🔴","Live betting","live"],["🏁","Maliza matches","end"],["📜","Kumbukumbu za admin"]];
 const home=()=>{cur="";view.innerHTML="";if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}wrap.hidden=false;back.hidden=true};
 const open=([, ,k])=>{if(!k)return say("Sehemu hii bado haijaunganishwa");wrap.hidden=true;back.hidden=false;
- if(typeof k!=="string"){view.append(k);view.dataset.moved=1;cur="el";return}cur=k;view.innerHTML="";k==="sum"?summary():k==="add"?add():list(k)};
+ if(typeof k!=="string"){view.append(k);view.dataset.moved=1;cur="el";return}cur=k;view.innerHTML="";k==="sum"?summary():k==="add"?add():k==="bot"?bots():list(k)};
 T.forEach(t=>{const b=document.createElement("button");b.innerHTML=`<span>${t[0]}</span>${t[1]}${t[2]?"":"<br><small>Inakuja</small>"}`;b.onclick=()=>open(t);wrap.append(b)});
 back.onclick=()=>{if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}home()};
 setInterval(()=>{if(location.hash==="#admin"&&["up","live","end"].includes(cur))list(cur)},20000);
