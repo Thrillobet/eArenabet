@@ -70,7 +70,7 @@ function mbtn(m,mk,oc,pr){
   if(!pr)return '<button disabled style="opacity:.35"><span>'+esc(lab2(mk,oc))+'</span><span>\u2013</span></button>';
   const k="M"+m.id+"|"+mk+"|"+oc;
   return `<button data-mk="${esc(k)}" data-m="${m.id}" data-mkt="${esc(mk)}" data-oc="${esc(oc)}" data-p="${pr}" data-n="${esc(m.home+" v "+m.away+" \u2014 "+mname(m,mk)+" "+lab2(mk,oc))}" class="${sel.has(k)?"sel":""}"><span>${esc(lab2(mk,oc))}</span><span>${(+pr).toFixed(2)}</span></button>`}
-let LIM=60;
+let LIM=400;
 function card(m){return `<div class="m"><div class="mt"><div class="a">${esc(m.home)}<span class="cr">${ini(m.home)}</span></div><div class="sc">vs<span class="min">${m.starts_at?new Date(m.starts_at).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Soon"}</span></div><div class="b"><span class="cr">${ini(m.away)}</span>${esc(m.away)}</div></div><div class="od"${m.ox==null?' style="grid-template-columns:repeat(2,1fr)"':""}>${mbtn(m,"Match Winner","Home",m.o1)}${m.ox==null?"":mbtn(m,"Match Winner","Draw",m.ox)}${mbtn(m,"Match Winner","Away",m.o2)}</div><button class="mm" data-more="${m.id}">More markets \u25be</button><div class="mx" id="mx${m.id}" hidden></div></div>`}
 function renderCards(){
   const SO=["Football","Basketball","Volleyball","Baseball","Hockey","Handball","Rugby","NFL"];

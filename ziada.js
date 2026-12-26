@@ -103,17 +103,17 @@ setInterval(()=>{if(!win.hidden)load();if(location.hash==="#admin")mail()},10000
 
 /* virtual football: same cards as real matches; selection is handled by backend.js */
 const vs=q('[data-v="virtual"]');[...vs.children].forEach(c=>c.style.display="none");
-const vb=el("div","<h3>Virtual ⚽</h3><p>Mechi za kompyuta, si mechi halisi.</p><div></div>");vs.append(vb);const vl=vb.lastElementChild;
+const vb=el("div","<div></div>");vs.append(vb);const vl=vb.lastElementChild;
 const va=el("div","");q("#matches").after(va);
 let up=[],on=[];
 const ini2=s=>esc(s.slice(0,2).toUpperCase());
-const vbtn=(m,oc,l,p)=>{const k="M"+m.id+"|Match Winner|"+oc;return `<button data-mk="${k}" data-m="${m.id}" data-mkt="Match Winner" data-oc="${oc}" data-p="${p}" data-n="${esc(m.home+" v "+m.away+" (Virtual) "+l)}" class="${sel.has(k)?"sel":""}"><span>${l}</span><span>${(+p).toFixed(2)}</span></button>`};
-const vcard=(m,live)=>`<h4 class="lg">⚽ ${esc(m.league)}</h4><div class="m"><div class="mt"><div class="a">${esc(m.home)}<span class="cr">${ini2(m.home)}</span></div><div class="sc">${live?m.hg+" - "+m.ag:"vs"}<span class="min">${live?esc(m.live_status)+" "+(m.elapsed??"")+"'":new Date(m.starts_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span></div><div class="b"><span class="cr">${ini2(m.away)}</span>${esc(m.away)}</div></div>${live?"":`<div class="od">${vbtn(m,"Home","1",m.o1)}${vbtn(m,"Draw","X",m.ox)}${vbtn(m,"Away","2",m.o2)}</div>`}</div>`;
+const vbtn=(m,oc,l,p)=>{const k="M"+m.id+"|Match Winner|"+oc;return `<button data-mk="${k}" data-m="${m.id}" data-mkt="Match Winner" data-oc="${oc}" data-p="${p}" data-n="${esc(m.home+" v "+m.away+" (virtual) "+l)}" class="${sel.has(k)?"sel":""}"><span>${l}</span><span>${(+p).toFixed(2)}</span></button>`};
+const vcard=(m,live)=>`<div class="m"><small style="font-size:10px;opacity:.6">virtual</small><div class="mt"><div class="a">${esc(m.home)}<span class="cr">${ini2(m.home)}</span></div><div class="sc">${live?m.hg+" - "+m.ag:"vs"}<span class="min">${live?esc(m.live_status)+" "+(m.elapsed??"")+"'":new Date(m.starts_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span></div><div class="b"><span class="cr">${ini2(m.away)}</span>${esc(m.away)}</div></div>${live?"":`<div class="od">${vbtn(m,"Home","1",m.o1)}${vbtn(m,"Draw","X",m.ox)}${vbtn(m,"Away","2",m.o2)}</div>`}</div>`;
 const paint=()=>{const now=Date.now(),next=up.filter(m=>new Date(m.starts_at)>now);
  vl.innerHTML="<h4>Zinazoanza</h4>"+next.map(m=>vcard(m)).join("")+"<h4>● Live</h4>"+on.map(m=>vcard(m,true)).join("");
- va.hidden=cur!=="All";va.innerHTML=next.slice(0,10).map(m=>vcard(m)).join("")+'<p><a href="#virtual">Ona Virtual zote ➜</a></p>'};
+ va.hidden=cur!=="All";va.innerHTML=next.slice(0,Math.max(0,400-q("#matches").querySelectorAll(".m").length)).map(m=>vcard(m)).join("")};
 const virtual=async()=>{const base=()=>SB.from("matches").select("*").eq("sport","Virtual").eq("status","open"),now=new Date().toISOString();
- const [a,b]=await Promise.all([base().gt("starts_at",now).order("starts_at").limit(35),base().lte("starts_at",now).order("starts_at",{ascending:false}).limit(21)]);
+ const [a,b]=await Promise.all([base().gt("starts_at",now).order("starts_at").limit(400),base().lte("starts_at",now).order("starts_at",{ascending:false}).limit(21)]);
  up=a.data||up;on=b.data||on;paint()};
 const od2=draw;draw=()=>{od2();paint()};
 tabs.addEventListener("click",e=>{if(e.target.closest('[data-t="Virtual"]'))location.hash="virtual"});
