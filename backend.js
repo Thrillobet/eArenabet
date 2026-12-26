@@ -41,7 +41,7 @@ async function loadMe(){
   const isA=!!me&&me.role=="admin";[...adm.children].forEach(c=>c.hidden=c.id=="an"?isA:!isA);if(isA)adminUI()}
 
 async function loadMatches(){
-  const {data,error}=await SB.from("matches").select("*").eq("status","open").or("starts_at.is.null,starts_at.gt."+new Date().toISOString()).order("starts_at");if(error||!data)return;
+  const {data,error}=await SB.from("matches").select("*").neq("sport","Virtual").eq("status","open").or("starts_at.is.null,starts_at.gt."+new Date().toISOString()).order("starts_at");if(error||!data)return;
   for(const k in D)if(k!="Virtual"&&k!="Live"&&k!="Results")D[k]=[];for(const k in MR)delete MR[k];
   data.forEach(m=>{const s=D[m.sport]?m.sport:"Football",i=D[s].length;
     D[s].push([esc(m.home),esc(m.away),esc(m.home.slice(0,2).toUpperCase()),esc(m.away.slice(0,2).toUpperCase()),esc(m.score||"vs"),
@@ -57,7 +57,7 @@ function lrow(x){const lab=FIN.includes(x.live_status)?"Full time":x.live_status
 async function loadLive(){
   const now=new Date().toISOString();
   const [l,r]=await Promise.all([SB.from("live_feed").select("*").order("league").order("home"),
-    SB.from("matches").select("*").in("live_status",FIN).not("score","is",null).order("starts_at",{ascending:false}).limit(15)]);
+    SB.from("matches").select("*").neq("sport","Virtual").in("live_status",FIN).not("score","is",null).order("starts_at",{ascending:false}).limit(15)]);
   D.Live=(l.data||[]).map(x=>lrow({...x,score:x.hg+" - "+x.ag}));D.Results=(r.data||[]).map(lrow);
   if(cur=="Live"||cur=="Results")draw()}
 const MR={},MKS=["Double Chance","Goals Over/Under","Both Teams Score"];
@@ -145,7 +145,7 @@ adm.insertAdjacentHTML("beforeend",`<h3>Deposit bonus</h3><div class="two"><inpu
 async function loadBanners(){const {data}=await SB.from("banners").select("*").eq("active",true).order("sort").order("id");setBanners(data||[])}
 async function showUsage(){const {data}=await SB.from("api_usage").select("*").eq("day",new Date().toISOString().slice(0,10));const u={};(data||[]).forEach(x=>u[x.kind]=x.calls);const e=q("#au");if(e)e.textContent="API requests used today (UTC day): sync "+(u.sync||0)+", live "+(u.live||0)+" | basketball sync "+(u.bsync||0)+", live "+(u.blive||0)}
 async function adminLists(){showUsage();
-  const [m,t,bn]=await Promise.all([SB.from("matches").select("*").eq("status","open").order("starts_at"),SB.from("transactions").select("*").eq("status","pending").eq("type","withdraw").order("created_at"),SB.from("banners").select("*").order("sort")]);
+  const [m,t,bn]=await Promise.all([SB.from("matches").select("*").neq("sport","Virtual").eq("status","open").order("starts_at"),SB.from("transactions").select("*").eq("status","pending").eq("type","withdraw").order("created_at"),SB.from("banners").select("*").order("sort")]);
   q("#mo").innerHTML=(m.data||[]).map(x=>`<div class="sl"><span><button class="btn ghost" data-void="${x.id}">Void</button> <button class="btn ghost" data-res="${x.id}">Result</button> ${esc(x.home)} v ${esc(x.away)}${x.score?" \u2022 "+esc(x.score):""}</span><span>${x.external_id?(["FT","AET","PEN"].includes(x.live_status)?`<button class="btn" data-set="${x.id}:${x.suggest}">Confirm ${esc(x.score)}</button>`:"<small>in play / not finished</small>"):["1","X","2"].map(r=>`<button class="${r==x.suggest?"btn":"btn ghost"}" data-set="${x.id}:${r}">${r}</button>`).join(" ")}</span></div>`).join("")||"None";
   q("#pt").innerHTML=(t.data||[]).map(x=>`<div class="sl"><span>${esc(x.type)} ${esc(x.amount)} \u2022 ${esc(x.network)} ${esc(x.phone)}</span><span><button class="btn" data-rv="${x.id}:1">Paid</button> <button class="btn ghost" data-rv="${x.id}:0">Reject</button></span></div>`).join("")||"None";
   q("#bl2").innerHTML=(bn.data||[]).map(x=>`<div class="sl"><span>${esc(x.title)||"(no title)"}</span><button class="btn ghost" data-bd="${x.id}">Delete</button></div>`).join("")||"None"}

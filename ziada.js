@@ -100,4 +100,19 @@ reply.onclick=async()=>{const body=ans.value.trim();if(!open||!body)return;reply
  if(await run(SB.from("messages").insert({user_id:open,body,from_admin:true}))){ans.value="";await mail()}reply.disabled=false};
 addEventListener("hashchange",mail);setTimeout(mail,1000);
 setInterval(()=>{if(!win.hidden)load();if(location.hash==="#admin")mail()},10000);
+
+/* virtual football */
+const vs=q('[data-v="virtual"]');[...vs.children].forEach(c=>c.style.display="none");
+const vb=el("div","<h3>Virtual ⚽</h3><p>Mechi za kompyuta, si mechi halisi.</p><div></div>");vs.append(vb);const vl=vb.lastElementChild;
+const virtual=async()=>{if(location.hash!=="#virtual")return;
+ const base=()=>SB.from("matches").select("*").eq("sport","Virtual").eq("status","open"),now=new Date().toISOString();
+ const [a,b]=await Promise.all([base().gt("starts_at",now).order("starts_at").limit(35),base().lte("starts_at",now).order("starts_at",{ascending:false}).limit(21)]);
+ const btn=(m,oc,l,p)=>`<button data-v1="${m.id}" data-oc="${oc}" data-p="${p}" data-n="${esc(m.home+" v "+m.away)}" style="flex:1;${sel.has(m.id+"|Match Winner|"+oc)?"outline:2px solid #2ecc71":""}">${l} <b>${p}</b></button>`;
+ vl.innerHTML="<h4>Zinazoanza</h4>"+(a.data||[]).map(m=>`<p><small>${esc(m.league)} · ${new Date(m.starts_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small><br>${esc(m.home)} v ${esc(m.away)}</p><div style="display:flex;gap:6px">${btn(m,"Home","1",m.o1)}${btn(m,"Draw","X",m.ox)}${btn(m,"Away","2",m.o2)}</div>`).join("")
+ +"<h4>● Live</h4>"+(b.data||[]).map(m=>`<p><small>${esc(m.league)} · ${esc(m.live_status)} ${m.elapsed??""}'</small><br>${esc(m.home)} <b>${m.hg} - ${m.ag}</b> ${esc(m.away)}</p>`).join("")};
+vl.onclick=e=>{const b=e.target.closest("[data-v1]");if(!b)return;const id=+b.dataset.v1,oc=b.dataset.oc,k=id+"|Match Winner|"+oc,had=sel.has(k);
+ for(const [kk,x] of [...sel])if(x.m==id)sel.delete(kk);
+ if(!had)sel.set(k,{n:b.dataset.n+" · "+oc,o:+b.dataset.p,m:id,mk:"Match Winner",oc});slip();virtual()};
+tabs.addEventListener("click",e=>{if(e.target.closest('[data-t="Virtual"]'))location.hash="virtual"});
+addEventListener("hashchange",virtual);virtual();setInterval(virtual,30000);
 })();
