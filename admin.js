@@ -1,0 +1,43 @@
+/* Admin ya vigae. Inapakiwa baada ya ziada.js */
+(()=>{
+const box=document.querySelector('main>[data-v="admin"]');if(!box)return;
+const mk=(h,c)=>{const d=document.createElement("div");d.innerHTML=h;if(c)d.className=c;return d};
+const x=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const say=t=>{const e=document.querySelector("#toast");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",3000)};
+document.head.append(Object.assign(document.createElement("style"),{textContent:".ag{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ag button{background:#131d33;border:1px solid #1d2a45;border-radius:14px;padding:16px 12px;text-align:left;font-weight:700;min-height:90px}.ag span{display:block;font-size:28px}.ap input{width:100%;margin:4px 0;padding:10px}.ap input[size]{width:64px}.ap p{background:#131d33;border-radius:10px;padding:10px}"}));
+const old=[...box.children];
+const byTitle=t=>old.find(e=>e.querySelector&&e.querySelector("h3")?.textContent===t);
+const players=byTitle("Players"),inbox=byTitle("Customer messages");
+const wrap=mk("","ag"),view=mk("","ap"),back=Object.assign(document.createElement("button"),{textContent:"‹ Rudi",className:"btn ghost",hidden:true});
+const hide=mk("");hide.hidden=true;hide.append(...old);
+box.replaceChildren(back,wrap,view,hide);
+let cur="";
+const list=async(kind)=>{const {data,error}=await SB.from("matches").select("id,league,home,away,starts_at,hg,ag,live_status,elapsed,score_touched").eq("manual",true).eq("status","open").order("starts_at");
+ if(error)return say(error.message);if(cur!==kind||view.contains(document.activeElement))return;
+ const rows=(data||[]).filter(m=>kind==="up"?!m.live_status:kind==="live"?m.live_status&&m.live_status!=="FT":m.live_status==="FT");
+ view.innerHTML=rows.map((m,n)=>`<p data-m="${m.id}"><small>${n+1}. ${x(m.league)} · ${new Date(m.starts_at).toLocaleString()}</small><br><b>${x(m.home)} v ${x(m.away)}</b> ${m.live_status?x(m.live_status)+" "+(m.elapsed??"")+"'":""}<br>
+ ${m.live_status?`<input size="3" inputmode="numeric" value="${m.hg??""}"> - <input size="3" inputmode="numeric" value="${m.ag??""}"> <button class="btn" data-x="score">Hifadhi matokeo</button> `:""}
+ ${kind==="end"&&!m.score_touched?'<button class="btn" data-x="ok">Thibitisha 0-0</button> ':""}<button class="btn ghost" data-x="void">Futa (rudisha pesa)</button></p>`).join("")||"<p>Hakuna mechi hapa.</p>"};
+view.addEventListener("click",async e=>{const a=e.target.dataset.x;if(!a)return;const p=e.target.closest("p"),id=+p.dataset.m,i=p.querySelectorAll("input");
+ if(a==="score"&&(i[0].value===""||i[1].value===""))return say("Weka matokeo yote mawili");
+ if(a!=="score"&&!confirm(a==="ok"?"Thibitisha matokeo 0-0?":"Futa mechi na kurudisha pesa?"))return;
+ const {error}=await(a==="score"?SB.rpc("manual_score",{p_id:id,p_hg:+i[0].value,p_ag:+i[1].value}):a==="ok"?SB.rpc("settle_match",{p_id:id,p_result:"X"}):SB.rpc("void_match_admin",{p_id:id}));
+ e.target.blur();say(error?error.message:"Imehifadhiwa");list(cur)});
+const add=()=>{view.innerHTML=["Ligi","Timu ya nyumbani","Timu ya ugenini","","Odds 1","Odds X","Odds 2"].map((h,n)=>`<input ${n===3?'type="datetime-local"':n>3?'inputmode="decimal"':""} placeholder="${h}">`).join("")+'<button class="btn">Ongeza mechi</button>';
+ view.querySelector("button").onclick=async()=>{const i=view.querySelectorAll("input"),v=[...i].map(e=>e.value.trim());if(v.some(s=>!s))return say("Jaza sehemu zote");
+  const {error}=await SB.rpc("manual_add",{p_league:v[0],p_home:v[1],p_away:v[2],p_start:new Date(v[3]).toISOString(),p_o1:+v[4],p_ox:+v[5],p_o2:+v[6]});
+  if(error)return say(error.message);say("Mechi imeongezwa");i.forEach(e=>e.value="")}};
+const summary=async()=>{view.innerHTML="<p>Inapakia…</p>";const {data,error}=await SB.rpc("admin_summary");if(cur!=="sum")return;
+ view.innerHTML=error?"<p>Run update-18.sql kwanza Supabase.</p>":[["Wachezaji wapya",data.players],["Bets za leo",data.bets],["Jumla ya stake (TZS)",data.stake],["Malipo ya bets za leo (TZS)",data.paid]].map(([a,b])=>`<p>${a}<br><b>${Number(b).toLocaleString()}</b></p>`).join("")};
+const T=[["📊","Today's summary","sum"],["⚙️","Mipangilio ya mfumo"],["👥","Players",players],["🎁","Bonus ya Referral"],["💬","Huduma kwa Wateja",inbox],["🤖","Maswali ya msaidizi"],["🤝","Affiliate"],["💸","Malipo ya affiliate"],["🖼️","Mabango ya Home"],["➕","Ongeza matches","add"],["📝","Matches za mkono","up"],["🔴","Live betting","live"],["🏁","Maliza matches","end"],["📜","Kumbukumbu za admin"]];
+const home=()=>{cur="";view.innerHTML="";if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}wrap.hidden=false;back.hidden=true};
+const open=([, ,k])=>{if(!k)return say("Sehemu hii bado haijaunganishwa");wrap.hidden=true;back.hidden=false;
+ if(typeof k!=="string"){view.append(k);view.dataset.moved=1;cur="el";return}cur=k;view.innerHTML="";k==="sum"?summary():k==="add"?add():list(k)};
+T.forEach(t=>{const b=document.createElement("button");b.innerHTML=`<span>${t[0]}</span>${t[1]}${t[2]?"":"<br><small>Inakuja</small>"}`;b.onclick=()=>open(t);wrap.append(b)});
+back.onclick=()=>{if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}home()};
+setInterval(()=>{if(location.hash==="#admin"&&["up","live","end"].includes(cur))list(cur)},20000);
+const gate=async()=>{const {data}=await SB.rpc("is_admin");box.style.visibility=data?"":"hidden";
+ const bb=document.querySelector("#bb");let a=bb.querySelector('[href="#admin"]');
+ if(data&&!a){a=Object.assign(document.createElement("a"),{href:"#admin",innerHTML:"<span>🛡️</span>Admin"});bb.append(a)}if(!data&&a)a.remove()};
+SB.auth.onAuthStateChange(()=>setTimeout(gate,300));addEventListener("hashchange",gate);gate();
+})();
