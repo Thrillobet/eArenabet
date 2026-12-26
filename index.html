@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>eArenaBet – Bet • Play • Win</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="eArenaBet">
 <meta name="claude:search" content="eArenaBet is a sports betting and casino website landing page with live football odds, a player dashboard, a mobile app preview and promo banners. Dark navy design with bright green accents, similar to Stake or Betway style sportsbooks. Works on phone and desktop.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -112,16 +117,14 @@ nav a.on{color:var(--g);font-weight:600}
 .po u{text-decoration:none;display:flex;justify-content:space-between;background:#1c2a4a;border-radius:7px;padding:6px 8px}.po u.s{background:var(--g);color:#03120a}
 .pslip{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;background:var(--g);color:#03120a;border-radius:12px;padding:10px 12px;font-size:12px;font-weight:700}.pslip em{font-style:normal;background:#03120a;color:var(--g);padding:5px 10px;border-radius:8px}
 @media(max-width:860px){nav{display:none}#bb{display:flex}#slip{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}footer{margin-bottom:100px}html{scroll-padding-top:70px}}
-#spl{position:fixed;inset:0;z-index:100;background:radial-gradient(700px 400px at 70% 0,#1f4fd055,transparent 70%),linear-gradient(180deg,#071a33,#04210f 72%,#070b14);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-#spl .sa{flex:1;min-height:0;overflow:hidden}
-#spl .sa svg,#spl .sa img{display:block;width:100%;height:100%;object-fit:cover}
-#spl .sc2{padding:14px 20px 22px;text-align:center}
-#spl h1{margin:6px 0 16px;font-size:clamp(28px,8vw,44px);font-style:italic;line-height:1.05}#spl h1 em{color:var(--g);display:block}
-#spl .logo{justify-content:center;font-size:clamp(30px,9vw,44px)}#spl .logo svg{width:60px;height:48px}
-#spl .tag{margin:0}
-#sk{display:block;margin:10px auto 0;background:transparent;color:var(--m);font-size:14px;padding:8px 16px}
-#spl.out{opacity:0;transition:opacity .4s;pointer-events:none}
-@media(min-width:861px){#spl{max-width:520px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+#spl{position:fixed;inset:0;z-index:100;background:#070b14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+#spl .logo{font-size:clamp(34px,11vw,52px)}#spl .logo svg{width:68px;height:54px}
+#spl .bar{width:min(240px,62vw);height:6px;border-radius:6px;background:#1d2a45;overflow:hidden}
+#spl .bar i{display:block;height:100%;background:linear-gradient(90deg,#10a935,#55ff7a);transform-origin:left;animation:fill 1.1s ease-in-out forwards}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#spl.out{opacity:0;transition:opacity .25s;pointer-events:none}
+#ins{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;z-index:36;display:flex;align-items:center;gap:10px;background:#0e1524;border:1px solid #22e04a;border-radius:14px;padding:10px}
+#ins img{width:46px;height:46px;border-radius:11px}#ins span{flex:1;font-size:13px;line-height:1.3}#ins .btn{padding:8px 16px}#ix{background:none;color:#8e9bb8}
 #car{margin-top:16px}
 #cts{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:18px;border:1px solid var(--line)}
 #cts::-webkit-scrollbar{display:none}
@@ -147,7 +150,8 @@ nav a.on{color:var(--g);font-weight:600}
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#55ff7a"/><stop offset="1" stop-color="#0c9a30"/></linearGradient>
 <symbol id="mark" viewBox="0 0 80 60"><path d="M42 2 76 58H58L42 26 30 58H12z" fill="url(#lg)"/><path d="M4 38H32C32 26 19 22 11 29 4 36 7 49 18 51 24 52 30 49 34 45" fill="none" stroke="url(#lg)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
 
-<div id="spl" role="dialog" aria-label="Welcome to eArenaBet"><div class="sa"></div><div class="sc2"><div class="logo"><svg><use href="#mark"/></svg>e<b>Arena</b>Bet</div><p class="tag">Bet • Play • Win</p><h1>Your Ultimate <em>Betting Experience!</em></h1><button class="btn" id="sj" style="font-size:18px;padding:13px 40px">Join Now ➜</button><button id="sk">Enter site</button></div></div>
+<div id="spl" aria-label="eArenaBet"><div class="logo"><svg><use href="#mark"/></svg>e<span>Arena</span><b>Bet</b></div><div class="bar"><i></i></div></div>
+<div id="ins" hidden><img src="icon-192.png" alt=""><span><b>eArenaBet App</b><br>Pakua kwenye simu yako</span><button class="btn" id="ib">Pakua</button><button id="ix" aria-label="Funga">✕</button></div>
 <header><div class="wrap nav">
 <a class="logo" href="#top"><svg><use href="#mark"/></svg>e<span style="font-style:italic">Arena</span><b>Bet</b></a>
 <nav><a href="#home">Home</a><a href="#wallet">Deposit</a><a href="#virtual">Virtual</a><a href="#casino">Casino</a><a href="#bets">My Bets</a><a href="#account">Account</a><a href="#invite">Invite &amp; Earn</a></nav>
@@ -291,9 +295,14 @@ if(!matchMedia("(prefers-reduced-motion:reduce)").matches)setInterval(()=>{const
 document.addEventListener("click",e=>{if(e.target.closest("[data-dep]"))location.hash="wallet"});
 setBanners([]);
 setBal();vdraw();rbets();rtx();
-(()=>{let seen=0;try{seen=sessionStorage.getItem("earena.spl")}catch(e){}const sp=$("#spl");if(seen||location.hash=="#admin")return sp.remove();const a=sp.querySelector(".sa"),i=$("#himg");if(!i.hidden){const m=i.cloneNode();m.removeAttribute("id");m.hidden=false;a.append(m)}else{const s=document.querySelector(".hero svg.pl").cloneNode(true);s.style.display="";s.setAttribute("preserveAspectRatio","xMidYMax slice");a.append(s)}
-const go=()=>{sp.classList.add("out");setTimeout(()=>sp.remove(),450);try{sessionStorage.setItem("earena.spl","1")}catch(e){}scrollTo(0,0)};$("#sj").onclick=$("#sk").onclick=go})();
-draw();
+(()=>{const s=$("#spl");setTimeout(()=>{s.classList.add("out");setTimeout(()=>s.remove(),300)},1150)})();
+(()=>{const box=$("#ins"),ios=/iphone|ipad|ipod/i.test(navigator.userAgent),app=matchMedia("(display-mode: standalone)").matches||navigator.standalone;let ev;
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(app)return;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ev=e;box.hidden=false});
+if(ios)box.hidden=false;
+$("#ib").onclick=async()=>{if(ev){ev.prompt();await ev.userChoice;ev=null;box.hidden=true}else $("#ins span").textContent="Bonyeza Share, kisha “Add to Home Screen”"};
+$("#ix").onclick=()=>box.hidden=true;addEventListener("appinstalled",()=>box.hidden=true)})();
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
