@@ -57,6 +57,7 @@ const codes=async()=>{const {data:{user}}=await SB.auth.getUser();if(!user){mine
 const share=c=>{const text=encodeURIComponent("My eArenaBet booking code: "+c),u=encodeURIComponent(location.origin);
  const m=el("div",`<div class="bc" style="width:85%;text-align:center"><h3>Share your betslip</h3><p><a href="https://wa.me/?text=${text}" target="_blank">WhatsApp</a> · <a href="https://twitter.com/intent/tweet?text=${text}" target="_blank">X</a> · <a href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank">Facebook</a></p>Booking code<h2>${esc(c)}</h2><button class="btn">Copy code</button> <button class="btn ghost">Close</button></div>`,"position:fixed;inset:0;background:#000b;z-index:90;display:flex;align-items:center;justify-content:center");
  document.body.append(m);const [cp,cl]=m.querySelectorAll("button");cp.onclick=()=>navigator.clipboard.writeText(c).then(()=>toast("Copied"));cl.onclick=()=>m.remove()};
+window.eabShare=share;
 list.onclick=async e=>{const c=e.target.dataset.share;if(c)return share(c);const id=e.target.dataset.d;if(!id)return;
  const b=mine.find(x=>x.id==id),box=e.target.parentElement.nextElementSibling;if(box.innerHTML)return box.innerHTML="";
  const {data}=await SB.from("matches").select("id,score,starts_at").in("id",b.selections.map(s=>s.match_id));
@@ -148,7 +149,7 @@ document.addEventListener("click",async e=>{const id=e.target.dataset?.vm;if(!id
 const paint=()=>{const now=Date.now(),next=up.filter(m=>new Date(m.starts_at)>now);
  vl.innerHTML="<h4>Upcoming</h4>"+next.map(m=>vcard(m)).join("")+"<h4>● Live</h4>"+on.map(m=>vcard(m,true)).join("");
  const only=cur==="Virtual";q("#matches").hidden=only;va.hidden=!only&&cur!=="All";
- va.innerHTML=only?on.map(m=>vcard(m,true)).join("")+next.map(m=>vcard(m)).join(""):next.slice(0,Math.max(0,400-q("#matches").querySelectorAll(".m").length)).map(m=>vcard(m)).join("")};
+ va.innerHTML=only?next.map(m=>vcard(m)).join(""):next.slice(0,Math.max(0,400-q("#matches").querySelectorAll(".m").length)).map(m=>vcard(m)).join("")};
 const virtual=async()=>{const base=()=>SB.from("matches").select("*").eq("sport","Virtual").eq("status","open"),now=new Date().toISOString();
  const [a,b]=await Promise.all([base().gt("starts_at",now).order("starts_at").limit(400),base().lte("starts_at",now).order("starts_at",{ascending:false}).limit(21)]);
  up=a.data||up;on=b.data||on;paint()};
