@@ -38,17 +38,32 @@ const norm=s=>" "+s.toLowerCase().replace(/[^a-z0-9]+/g," ").trim()+" ";
 const find=t=>{const s=norm(t);let best=null,top=0;Q.forEach(([k,a,f],i)=>{const sc=k.split("|").reduce((n,w)=>{const m=norm(w).trim();return n+(s.includes(" "+m+" ")||(m.length>4&&s.includes(m))?m.length:0)},0)*(i<2?100:1);if(sc>top){top=sc;best={a,f:!!f}}});
  return best||{a:"Samahani, sijaelewa vizuri. Jaribu maneno mengine, mfano: kuweka pesa, kutoa pesa, kubet. Au ongea na mhudumu.",f:true}};
 const human=fab.onclick,w=document.createElement("div");w.hidden=true;w.style.cssText="position:fixed;left:10px;right:10px;bottom:80px;max-width:420px;margin:0 auto;z-index:60;background:#0b1730;border:1px solid #2c4470;border-radius:14px;padding:12px";
-w.innerHTML='<div style="display:flex;justify-content:space-between"><b></b><button style="background:none">✕</button></div><div style="height:40vh;overflow:auto"></div><div style="display:flex;gap:6px"><input maxlength="500" placeholder="Andika swali" style="flex:1;padding:10px"><button class="btn">Tuma</button></div><button class="btn ghost" style="width:100%;margin-top:8px">Ongea na mhudumu (mtu)</button>';
+w.innerHTML='<div style="display:flex;justify-content:space-between"><b></b><button style="background:none">✕</button></div><div style="height:40vh;overflow:auto"></div><div style="display:flex;gap:6px"><input maxlength="500" placeholder="Andika swali" style="flex:1;padding:10px"><button class="btn">Tuma</button></div><button class="btn ghost" style="width:100%;margin-top:8px">Ongea na mhudumu (mtu)</button><small style="display:block;text-align:center;opacity:.5;font-size:10px;margin-top:4px">Majibu ya haraka ni ya kiotomatiki</small>';
 document.body.append(w);
 const [head,log,row,person]=w.children,[title,close]=head.children,[input,send]=row.children;
-let name,since=0;
-const add=(t,me)=>{const p=document.createElement("p");p.textContent=t;p.style.textAlign=me?"right":"left";log.append(p);log.scrollTop=log.scrollHeight;return p};
-fab.onclick=()=>{if(Date.now()-since>3e5){const n=["Ana","Juma","Salima"].filter(x=>x!==name);name=n[Math.floor(Math.random()*n.length)];since=Date.now();log.innerHTML="";add(`Habari! Mimi ni ${name}, msaidizi wa kiotomatiki wa eArenaBet. Nikusaidie nini?`)}
- title.textContent=name+" · msaidizi";w.hidden=false};
+let name,since=0,step="start",client="",pending="",problem="",queue=Promise.resolve();
+const add=(s,me)=>{const p=document.createElement("p");p.textContent=s;p.style.textAlign=me?"right":"left";log.append(p);log.scrollTop=log.scrollHeight;return p};
+const save=async(question,answer,follow)=>{const {data:{user}}=await SB.auth.getUser();
+ return SB.from("bot_chats").insert({user_id:user?user.id:null,bot_name:name,question:((client?client+": ":"")+question).slice(0,500),answer:answer.slice(0,600),follow_up:follow})};
+/* jibu refu linachelewa zaidi */
+const say=s=>{queue=queue.then(()=>new Promise(done=>{const p=add(name+" anaandika…");setTimeout(()=>{p.textContent=s;log.scrollTop=log.scrollHeight;done()},Math.min(700+s.length*30,5000))}));return queue};
+const reply=q=>{const r=find(q);let a=r.a;if(r.f&&!/112|kurudisha pesa/.test(a)){problem=q;step="phone";a+=" Tafadhali niandikie namba yako ya simu ili tulishughulikie."}say(a);save(q,a,r.f)};
+const known=q=>!find(q).a.startsWith("Samahani");
+const handle=async s=>{
+ if(step==="start"){step="name";pending=s;return say(`Habari! Mimi ni ${name}, msaidizi wa eArenaBet. Naomba kujua jina lako tafadhali.`)}
+ if(step==="name"){step="chat";const n=s.replace(/^(mimi ni|naitwa|jina langu ni|ni)\s+/i,"").trim();
+  if(n.split(/\s+/).length>3||/\d|\?/.test(n)||known(n)){reply(s);return}
+  client=n.slice(0,40);const q=pending;if(known(q)&&!/^(habari|mambo|hello|niaje|hujambo|shikamoo)\W*$/i.test(q)){say(`Asante ${client}.`);return reply(q)}
+  return say(`Asante ${client}. Nikusaidie nini leo?`)}
+ if(step==="phone"){const num=s.replace(/[\s-]/g,"").match(/(\+?255|0)[67]\d{8}/);
+  if(num){step="chat";const {error}=await save("Simu "+num[0]+" | "+problem,"Ameombwa namba",true);
+   return say(error?"Samahani, namba haijahifadhiwa. Tafadhali bonyeza kitufe cha mhudumu hapa chini.":"Asante, namba yako imepokelewa. Tutalishughulikia suala lako.")}
+  if(!known(s))return say("Tafadhali andika namba sahihi ya simu, mfano 07XXXXXXXX.");step="chat"}
+ reply(s)};
+fab.onclick=()=>{if(Date.now()-since>3e5){const n=["Ana","Juma","Salima"].filter(x=>x!==name);name=n[Math.floor(Math.random()*n.length)];step="start";client="";log.innerHTML=""}
+ since=Date.now();title.textContent=name+" · msaidizi wa eArenaBet";w.hidden=false};
 close.onclick=()=>w.hidden=true;person.onclick=()=>{w.hidden=true;human()};
-send.onclick=()=>{const t=input.value.trim();if(!t)return;input.value="";add(t,true);const r=find(t),who=name,wait=add(who+" anaandika…");
- setTimeout(async()=>{wait.textContent=r.a;log.scrollTop=log.scrollHeight;const {data:{user}}=await SB.auth.getUser();
-  if(user)await SB.from("bot_chats").insert({user_id:user.id,bot_name:who,question:t,answer:r.a,follow_up:r.f})},700)};
+send.onclick=()=>{const s=input.value.trim();if(!s)return;input.value="";since=Date.now();add(s,true);handle(s)};
 input.onkeydown=e=>{if(e.key==="Enter")send.onclick()};
 window.eabFind=find;
 })();
