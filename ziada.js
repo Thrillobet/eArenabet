@@ -18,10 +18,10 @@ dots.onclick=async()=>{shade.hidden=dr.hidden=false;let who="Guest",money="";
  const {data:{user}}=await SB.auth.getUser();
  if(user){const {data}=await SB.from("profiles").select("phone,balance").eq("id",user.id).single();if(data){who=data.phone;money="TZS "+Number(data.balance).toLocaleString()}}
  dr.innerHTML=`<button data-x>✕</button><h3>${esc(who)}</h3><b style="color:#2ecc71">${money}</b>
- <small>Account</small><a href="#wallet">⬇ Deposit</a><a href="#wallet">⬆ Withdraw</a><a href="#wallet">🧾 Transactions</a>
+ <small>Account</small><a data-c="login">👤 ${esc(q("#login").textContent)}</a><a data-c="reg">🚪 ${esc(q("#reg").textContent)}</a><a href="#wallet">⬇ Deposit</a><a href="#wallet">⬆ Withdraw</a><a href="#wallet">🧾 Transactions</a>
  <small>Sports</small><a href="#bets">🎫 My bets</a><a href="#home" data-live>🔴 Live</a><a href="#virtual">⚽ Virtual</a><a href="#casino">🎰 Casino</a>
  <small>More</small><a href="#invite">🎁 Invite friends</a><a href="#home" data-help>🎧 Customer care</a>`};
-dr.onclick=e=>{const t=e.target.closest("a,[data-x]");if(!t)return;shut();
+dr.onclick=e=>{const t=e.target.closest("a,[data-x]");if(!t)return;shut();if(t.dataset.c)return q("#"+t.dataset.c).click();
  if(t.hasAttribute("data-live"))setTimeout(()=>{tabs.querySelector('[data-t="Live"]')?.click();tabs.scrollIntoView()},100);
  if(t.hasAttribute("data-help")){e.preventDefault();q("#helpfab").click()}};
 draw();
@@ -36,19 +36,41 @@ const balance=async()=>{const {data:{user}}=await SB.auth.getUser();if(!user)ret
  if(data)bl.textContent="Balance: TZS "+Number(data.balance).toLocaleString()};
 document.addEventListener("click",()=>setTimeout(balance,600));balance();
 
-/* bet slip codes */
-const bets=q('[data-v="bets"]');
-const box=el("div",'<input placeholder="Betslip code"> <button class="btn">Load betslip</button><div></div>');bets.append(box);
-const [inp,go]=box.children,list=box.lastElementChild;
-go.onclick=async()=>{const r=await run(SB.rpc("load_code",{p_code:inp.value}));if(!r)return;
- if(!r.length)return toast("Code not found or matches already started.");
- sel.clear();r.forEach(x=>sel.set("M"+x.match_id+"|"+x.market+"|"+x.outcome,{n:x.name+" · "+x.outcome,o:+x.price,m:x.match_id,mk:x.market,oc:x.outcome}));
- slip();q("#sp").classList.add("open");toast(r.length+" selections loaded. Enter your stake.")};
-const codes=async()=>{const {data:{user}}=await SB.auth.getUser();if(!user)return list.innerHTML="";
- const {data}=await SB.from("bets").select("code,odds,stake,status").eq("user_id",user.id).order("id",{ascending:false}).limit(20);
- list.innerHTML=(data||[]).map(b=>`<p><b>${esc(b.code)}</b> · odds ${b.odds} · TZS ${b.stake} · ${esc(b.status)} <button data-c="${esc(b.code)}">Share</button></p>`).join("")};
-list.onclick=e=>{const c=e.target.dataset.c;if(!c)return;const text="My eArenaBet betslip: "+c;
- navigator.share?navigator.share({text}).catch(()=>{}):navigator.clipboard.writeText(c).then(()=>toast("Copied"))};
+/* pages of our own, so headings from index.html do not restyle them */
+const page=v=>{document.querySelectorAll(`main>[data-v="${v}"]`).forEach(e=>e.style.display="none");
+ const d=el("div","");d.dataset.v=v;d.hidden=location.hash!=="#"+v;q("main").append(d);return d};
+document.head.append(el("style",".bc{background:#111b30;border-radius:12px;padding:12px;margin:10px 0}.bl{display:flex;justify-content:space-between;padding:3px 0}.bt{display:flex;gap:8px}.bt button{flex:1}#login,#reg{display:none!important}"));
+/* my bets + booking codes */
+const bp=page("bets");bp.innerHTML='<div class="bc"><b>Booking code</b><input placeholder="Enter booking code"><button class="btn" style="width:100%">Load betslip</button></div><div class="bt"><button class="btn">Open</button><button class="btn ghost">Settled</button></div><div></div>';
+const inp=bp.querySelector("input"),go=bp.querySelector(".bc button"),[tOpen,tDone]=bp.querySelectorAll(".bt button"),list=bp.lastElementChild;
+go.onclick=async()=>{const r=await run(SB.rpc("load_code",{p_code:inp.value}));if(!r)return;if(!r.length)return toast("Code not found or matches already started.");
+ sel.clear();r.forEach(x=>sel.set("M"+x.match_id+"|"+x.market+"|"+x.outcome,{n:x.name+" · "+x.market+" "+x.outcome,o:+x.price,m:x.match_id,mk:x.market,oc:x.outcome}));slip();q("#sp").classList.add("open")};
+let done=false,mine=[];
+const money=n=>"TZS "+Number(n||0).toLocaleString();
+const paintBets=()=>{tOpen.className="btn"+(done?" ghost":"");tDone.className="btn"+(done?"":" ghost");
+ list.innerHTML=mine.filter(b=>(b.status!=="pending")===done).map(b=>`<div class="bc" data-id2="${b.id}"><div class="bl"><b>${b.selections.length>1?"Multibet "+b.selections.length:"Single"}</b><b>${esc(b.status)}</b></div>
+ <div class="bl"><small>${new Date(b.created_at).toLocaleString()}</small><small>ID #${b.id}</small></div><div class="bl">Odds<b>${b.odds}</b></div><div class="bl">Stake<b>${money(b.stake)}</b></div>
+ <div class="bl">${b.status==="pending"?"Possible payout":"Payout"}<b>${money(b.status==="pending"?b.stake*b.odds:b.payout)}</b></div><div class="bt"><button class="btn ghost" data-d="${b.id}">Details</button><button class="btn" data-share="${esc(b.code)}">Share</button></div><div></div></div>`).join("")||"<p>No bets here.</p>"};
+tOpen.onclick=()=>{done=false;paintBets()};tDone.onclick=()=>{done=true;paintBets()};
+const codes=async()=>{const {data:{user}}=await SB.auth.getUser();if(!user){mine=[];return paintBets()}
+ const {data}=await SB.from("bets").select("*").eq("user_id",user.id).order("id",{ascending:false}).limit(50);mine=data||[];paintBets()};
+const share=c=>{const text=encodeURIComponent("My eArenaBet booking code: "+c),u=encodeURIComponent(location.origin);
+ const m=el("div",`<div class="bc" style="width:85%;text-align:center"><h3>Share your betslip</h3><p><a href="https://wa.me/?text=${text}" target="_blank">WhatsApp</a> · <a href="https://twitter.com/intent/tweet?text=${text}" target="_blank">X</a> · <a href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank">Facebook</a></p>Booking code<h2>${esc(c)}</h2><button class="btn">Copy code</button> <button class="btn ghost">Close</button></div>`,"position:fixed;inset:0;background:#000b;z-index:90;display:flex;align-items:center;justify-content:center");
+ document.body.append(m);const [cp,cl]=m.querySelectorAll("button");cp.onclick=()=>navigator.clipboard.writeText(c).then(()=>toast("Copied"));cl.onclick=()=>m.remove()};
+list.onclick=async e=>{const c=e.target.dataset.share;if(c)return share(c);const id=e.target.dataset.d;if(!id)return;
+ const b=mine.find(x=>x.id==id),box=e.target.parentElement.nextElementSibling;if(box.innerHTML)return box.innerHTML="";
+ const {data}=await SB.from("matches").select("id,score,starts_at").in("id",b.selections.map(s=>s.match_id));
+ box.innerHTML=b.selections.map(s=>{const m=(data||[]).find(x=>x.id===s.match_id)||{};return `<hr><small>${m.starts_at?new Date(m.starts_at).toLocaleString():""}</small><div class="bl"><span>${esc(s.name)}</span><b>${esc(m.score||"")}</b></div><div class="bl"><small>${esc(s.market||"")} - ${esc(s.outcome||s.pick)}</small><b>${s.odds}</b></div>`}).join("")};
+const bk=el("button","Booking code");bk.className="btn ghost";q("#st").before(bk);
+bk.onclick=async()=>{const p=[...sel.values()].filter(x=>x.mk).map(x=>({match_id:x.m,market:x.mk,outcome:x.oc}));if(!p.length)return toast("Add selections first.");
+ const c=await run(SB.rpc("book",{p_sel:p}));if(c)share(c)};
+
+/* balance pill at the top */
+const pill=el("button","","margin-left:auto;background:#111b30;color:#2ecc71;border:1px solid #2c4470;border-radius:20px;padding:8px 14px;font-weight:700");q("header .nav").append(pill);
+pill.onclick=()=>{if(q("#login").textContent.trim()==="Login")q("#login").click();else location.hash="wallet"};
+const top1=async()=>{const {data:{user}}=await SB.auth.getUser();if(!user)return pill.textContent="Log in";
+ const {data}=await SB.from("profiles").select("balance").eq("id",user.id).single();if(data)pill.textContent=money(data.balance)+"  ＋"};
+top1();setInterval(top1,15000);SB.auth.onAuthStateChange(()=>setTimeout(top1,300));
 
 /* admin: players */
 const pl=el("div",'<h3>Players</h3><input placeholder="Search phone number"><div></div>');q('[data-v="admin"]').append(pl);
@@ -114,13 +136,15 @@ addEventListener("hashchange",mail);setTimeout(mail,1000);
 setInterval(()=>{if(!win.hidden)load();if(location.hash==="#admin")mail()},10000);
 
 /* virtual football: same cards as real matches; selection is handled by backend.js */
-const vs=q('[data-v="virtual"]');[...vs.children].forEach(c=>c.style.display="none");
-const vb=el("div","<div></div>");vs.append(vb);const vl=vb.lastElementChild;
+const vl=page("virtual");
 const va=el("div","");q("#matches").after(va);
 let up=[],on=[];
 const ini2=s=>esc(s.slice(0,2).toUpperCase());
 const vbtn=(m,oc,l,p)=>{const k="M"+m.id+"|Match Winner|"+oc;return `<button data-mk="${k}" data-m="${m.id}" data-mkt="Match Winner" data-oc="${oc}" data-p="${p}" data-n="${esc(m.home+" v "+m.away+" (virtual) "+l)}" class="${sel.has(k)?"sel":""}"><span>${l}</span><span>${(+p).toFixed(2)}</span></button>`};
-const vcard=(m,live)=>`<div class="m"><small style="font-size:10px;opacity:.6">virtual</small><div class="mt"><div class="a">${esc(m.home)}<span class="cr">${ini2(m.home)}</span></div><div class="sc">${live?m.hg+" - "+m.ag:"vs"}<span class="min">${live?esc(m.live_status)+" "+(m.elapsed??"")+"'":new Date(m.starts_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span></div><div class="b"><span class="cr">${ini2(m.away)}</span>${esc(m.away)}</div></div>${live?"":`<div class="od">${vbtn(m,"Home","1",m.o1)}${vbtn(m,"Draw","X",m.ox)}${vbtn(m,"Away","2",m.o2)}</div>`}</div>`;
+const vcard=(m,live)=>`<div class="m"><small style="font-size:10px;opacity:.6">virtual</small><div class="mt"><div class="a">${esc(m.home)}<span class="cr">${ini2(m.home)}</span></div><div class="sc">${live?m.hg+" - "+m.ag:"vs"}<span class="min">${live?esc(m.live_status)+" "+(m.elapsed??"")+"'":new Date(m.starts_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span></div><div class="b"><span class="cr">${ini2(m.away)}</span>${esc(m.away)}</div></div>${live?"":`<div class="od">${vbtn(m,"Home","1",m.o1)}${vbtn(m,"Draw","X",m.ox)}${vbtn(m,"Away","2",m.o2)}</div><button class="mm" data-vm="${m.id}">${opened[m.id]!=null?"Hide markets ▴":"More markets ▾"}</button>${opened[m.id]!=null?more(m):""}`}</div>`;
+const opened={};
+const more=m=>{const g={};opened[m.id].forEach(r=>(g[r.market]=g[r.market]||[]).push(r));return Object.keys(g).map(k=>`<b>${esc(k)}</b><div class="od">${g[k].map(r=>{const key="M"+m.id+"|"+k+"|"+r.outcome;return `<button data-mk="${esc(key)}" data-m="${m.id}" data-mkt="${esc(k)}" data-oc="${esc(r.outcome)}" data-p="${r.price}" data-n="${esc(m.home+" v "+m.away+" · "+k+" "+r.outcome)}" class="${sel.has(key)?"sel":""}"><span>${esc(r.outcome)}</span><span>${(+r.price).toFixed(2)}</span></button>`}).join("")}</div>`).join("")};
+document.addEventListener("click",async e=>{const id=e.target.dataset?.vm;if(!id)return;if(opened[id]!=null)delete opened[id];else{const {data}=await SB.from("odds").select("market,outcome,price").eq("match_id",id).order("market").order("outcome");opened[id]=data||[]}paint()});
 const paint=()=>{const now=Date.now(),next=up.filter(m=>new Date(m.starts_at)>now);
  vl.innerHTML="<h4>Upcoming</h4>"+next.map(m=>vcard(m)).join("")+"<h4>● Live</h4>"+on.map(m=>vcard(m,true)).join("");
  va.hidden=cur!=="All";va.innerHTML=next.slice(0,Math.max(0,400-q("#matches").querySelectorAll(".m").length)).map(m=>vcard(m)).join("")};
