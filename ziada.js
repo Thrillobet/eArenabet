@@ -147,11 +147,11 @@ const more=m=>{const g={};opened[m.id].forEach(r=>(g[r.market]=g[r.market]||[]).
 document.addEventListener("click",async e=>{const id=e.target.dataset?.vm;if(!id)return;if(opened[id]!=null)delete opened[id];else{const {data}=await SB.from("odds").select("market,outcome,price").eq("match_id",id).order("market").order("outcome");opened[id]=data||[]}paint()});
 const paint=()=>{const now=Date.now(),next=up.filter(m=>new Date(m.starts_at)>now);
  vl.innerHTML="<h4>Upcoming</h4>"+next.map(m=>vcard(m)).join("")+"<h4>● Live</h4>"+on.map(m=>vcard(m,true)).join("");
- va.hidden=cur!=="All";va.innerHTML=next.slice(0,Math.max(0,400-q("#matches").querySelectorAll(".m").length)).map(m=>vcard(m)).join("")};
+ const only=cur==="Virtual";q("#matches").hidden=only;va.hidden=!only&&cur!=="All";
+ va.innerHTML=only?on.map(m=>vcard(m,true)).join("")+next.map(m=>vcard(m)).join(""):next.slice(0,Math.max(0,400-q("#matches").querySelectorAll(".m").length)).map(m=>vcard(m)).join("")};
 const virtual=async()=>{const base=()=>SB.from("matches").select("*").eq("sport","Virtual").eq("status","open"),now=new Date().toISOString();
  const [a,b]=await Promise.all([base().gt("starts_at",now).order("starts_at").limit(400),base().lte("starts_at",now).order("starts_at",{ascending:false}).limit(21)]);
  up=a.data||up;on=b.data||on;paint()};
 const od2=draw;draw=()=>{od2();paint()};
-tabs.addEventListener("click",e=>{if(e.target.closest('[data-t="Virtual"]'))location.hash="virtual"});
 addEventListener("hashchange",virtual);virtual();setInterval(virtual,30000);
 })();
