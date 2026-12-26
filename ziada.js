@@ -52,4 +52,22 @@ rows.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const row=e.targe
   const ok=await run(a=="money"?SB.rpc("admin_adjust",{p_user:row.dataset.u,p_amount:v,p_reason:i[1].value}):SB.rpc("admin_block",{p_user:row.dataset.u,p_hours:v}));
   if(ok){toast("Imehifadhiwa");players()}}};
 const refresh=()=>{codes();players()};addEventListener("hashchange",refresh);setTimeout(refresh,800);
+
+/* admin: manual matches */
+const mm=el("div",'<h3>Mechi za mkono</h3><input placeholder="Ligi"><input placeholder="Timu ya nyumbani"><input placeholder="Timu ya ugenini"><input type="datetime-local"><input inputmode="decimal" placeholder="Odds 1"><input inputmode="decimal" placeholder="Odds X"><input inputmode="decimal" placeholder="Odds 2"><button class="btn">Ongeza mechi</button><div></div>');
+q('[data-v="admin"]').append(mm);
+const f=mm.querySelectorAll("input"),ml=mm.lastElementChild;
+const matches=async()=>{const {data:a}=await SB.rpc("is_admin");mm.hidden=!a;if(!a||ml.contains(document.activeElement))return;
+ const {data}=await SB.from("matches").select("id,home,away,starts_at,hg,ag,live_status,elapsed,score_touched").eq("manual",true).eq("status","open").order("starts_at");
+ ml.innerHTML=(data||[]).map(m=>`<p data-m="${m.id}"><b>${esc(m.home)} v ${esc(m.away)}</b><br>${m.live_status?esc(m.live_status)+" "+m.elapsed+"'":new Date(m.starts_at).toLocaleString()}<br>
+ ${m.live_status?`<input size="3" inputmode="numeric" value="${m.hg}"> - <input size="3" inputmode="numeric" value="${m.ag}"> <button data-x="score">Hifadhi magoli</button>`:""}
+ ${m.live_status==="FT"&&!m.score_touched?'<button data-x="ok">Thibitisha 0-0</button>':""} <button data-x="void">Futa (rudisha dau)</button></p>`).join("")};
+mm.querySelector("button").onclick=async()=>{const v=[...f].map(i=>i.value.trim());
+ if(await run(SB.rpc("manual_add",{p_league:v[0],p_home:v[1],p_away:v[2],p_start:v[3]?new Date(v[3]).toISOString():null,p_o1:+v[4],p_ox:+v[5],p_o2:+v[6]}))){toast("Mechi imeongezwa");f.forEach(i=>i.value="");matches()}};
+ml.onclick=async e=>{const x=e.target.dataset.x;if(!x)return;const p=e.target.closest("p"),id=+p.dataset.m,i=p.querySelectorAll("input");let r;
+ if(x==="score"){if(i[0].value===""||i[1].value==="")return toast("Andika magoli");r=SB.rpc("manual_score",{p_id:id,p_hg:+i[0].value,p_ag:+i[1].value})}
+ else if(x==="ok")r=SB.rpc("settle_match",{p_id:id,p_result:"X"});
+ else r=SB.rpc("void_match_admin",{p_id:id});
+ e.target.blur();if(await run(r)){toast("Imehifadhiwa");matches()}};
+addEventListener("hashchange",matches);setTimeout(matches,900);setInterval(()=>{if(location.hash==="#admin")matches()},30000);
 })();
