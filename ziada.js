@@ -1,5 +1,5 @@
 (()=>{const E=window.EARENA;if(!E||!E.url)return;
-const SB=supabase.createClient(E.url,E.key),q=s=>document.querySelector(s);
+const SB=window.SB=supabase.createClient(E.url,E.key),q=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const el=(tag,html,css)=>{const x=document.createElement(tag);x.innerHTML=html;if(css)x.style.cssText=css;return x};
 const run=async p=>{const {data,error}=await p;if(error)toast(error.message);return error?null:data||true};

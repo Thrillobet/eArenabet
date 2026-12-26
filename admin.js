@@ -1,5 +1,6 @@
 /* Admin ya vigae. Inapakiwa baada ya ziada.js */
 (()=>{
+const SB=window.SB;if(!SB)return;
 const box=document.querySelector('main>[data-v="admin"]');if(!box)return;
 const mk=(h,c)=>{const d=document.createElement("div");d.innerHTML=h;if(c)d.className=c;return d};
 const x=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
