@@ -37,8 +37,6 @@ const open=([, ,k])=>{if(!k)return say("Sehemu hii bado haijaunganishwa");wrap.h
 T.forEach(t=>{const b=document.createElement("button");b.innerHTML=`<span>${t[0]}</span>${t[1]}${t[2]?"":"<br><small>Inakuja</small>"}`;b.onclick=()=>open(t);wrap.append(b)});
 back.onclick=()=>{if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}home()};
 setInterval(()=>{if(location.hash==="#admin"&&["up","live","end"].includes(cur))list(cur)},20000);
-const gate=async()=>{const {data}=await SB.rpc("is_admin");box.style.visibility=data?"":"hidden";
- const bb=document.querySelector("#bb");let a=bb.querySelector('[href="#admin"]');
- if(data&&!a){a=Object.assign(document.createElement("a"),{href:"#admin",innerHTML:"<span>🛡️</span>Admin"});bb.append(a)}if(!data&&a)a.remove()};
+const gate=async()=>{const {data}=await SB.rpc("is_admin");box.style.visibility=data?"":"hidden";};
 SB.auth.onAuthStateChange(()=>setTimeout(gate,300));addEventListener("hashchange",gate);gate();
 })();

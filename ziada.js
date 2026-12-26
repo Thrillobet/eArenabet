@@ -18,10 +18,10 @@ dots.onclick=async()=>{shade.hidden=dr.hidden=false;let who="Guest",money="";
  const {data:{user}}=await SB.auth.getUser();
  if(user){const {data}=await SB.from("profiles").select("phone,balance").eq("id",user.id).single();if(data){who=data.phone;money="TZS "+Number(data.balance).toLocaleString()}}
  dr.innerHTML=`<button data-x>✕</button><h3>${esc(who)}</h3><b style="color:#2ecc71">${money}</b>
- <small>Account</small><a data-c="login">👤 ${esc(q("#login").textContent)}</a><a data-c="reg">🚪 ${esc(q("#reg").textContent)}</a><a href="#wallet">⬇ Deposit</a><a href="#wallet">⬆ Withdraw</a><a href="#wallet">🧾 Transactions</a>
+ <small>Account</small>${user?'<a href="#" data-out>⎋ Log out</a>':'<a data-c="login">👤 Log in</a><a data-c="reg">📝 Register</a>'}<a href="#wallet">⬇ Deposit</a><a href="#wallet">⬆ Withdraw</a><a href="#wallet">🧾 Transactions</a>
  <small>Sports</small><a href="#bets">🎫 My bets</a><a href="#home" data-live>🔴 Live</a><a href="#virtual">⚽ Virtual</a><a href="#casino">🎰 Casino</a>
  <small>More</small><a href="#invite">🎁 Invite friends</a><a href="#home" data-help>🎧 Customer care</a>`};
-dr.onclick=e=>{const t=e.target.closest("a,[data-x]");if(!t)return;shut();if(t.dataset.c)return q("#"+t.dataset.c).click();
+dr.onclick=e=>{const t=e.target.closest("a,[data-x]");if(!t)return;shut();if(t.hasAttribute("data-out")){e.preventDefault();return window.eabOut()}if(t.dataset.c)return q("#"+t.dataset.c).click();
  if(t.hasAttribute("data-live"))setTimeout(()=>{tabs.querySelector('[data-t="Live"]')?.click();tabs.scrollIntoView()},100);
  if(t.hasAttribute("data-help")){e.preventDefault();q("#helpfab").click()}};
 draw();

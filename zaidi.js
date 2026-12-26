@@ -22,3 +22,10 @@ new MutationObserver(()=>{if(q("#sp").classList.contains("open"))remember()}).ob
 q("#pb").addEventListener("click",()=>{const before=last;if(before===null)return;let n=0;
  const check=async()=>{const b=await newest();if(b&&b.id>before){last=b.id;if(b.code&&window.eabShare)window.eabShare(b.code)}else if(++n<6)setTimeout(check,1200)};setTimeout(check,1200)},true);
 })();
+
+/* log in / log out */
+(()=>{const SB=window.SB;if(!SB)return;
+window.eabOut=async()=>{await SB.auth.signOut();location.hash="home";location.reload()};
+const b=document.createElement("button");b.className="btn ghost";b.style.cssText="width:100%;margin:16px 0";b.dataset.v="account";b.hidden=location.hash!=="#account";document.querySelector("main").prepend(b);
+const paint=async()=>{const {data:{user}}=await SB.auth.getUser();b.textContent=user?"⎋ Log out":"👤 Log in";b.onclick=user?window.eabOut:()=>document.querySelector("#login").click()};
+SB.auth.onAuthStateChange(()=>setTimeout(paint,300));addEventListener("hashchange",paint);paint()})();
