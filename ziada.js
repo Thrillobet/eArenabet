@@ -1,0 +1,55 @@
+(()=>{const E=window.EARENA;if(!E||!E.url)return;
+const SB=supabase.createClient(E.url,E.key),q=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const el=(tag,html,css)=>{const x=document.createElement(tag);x.innerHTML=html;if(css)x.style.cssText=css;return x};
+const run=async p=>{const {data,error}=await p;if(error)toast(error.message);return error?null:data||true};
+
+/* Home: All, Football, Virtual, then the rest. Live sits in the menu. */
+const tabs=q("#tabs"),old=draw;
+draw=()=>{old();["Virtual","Football","All"].forEach(n=>{const b=tabs.querySelector(`[data-t="${n}"]`);if(b)tabs.prepend(b)});
+ const l=tabs.querySelector('[data-t="Live"]');if(l)l.style.display="none"};
+const menu=el("div",'<button style="font-size:22px">⋮</button> <button hidden>● Live</button>',"display:flex;gap:8px");
+tabs.before(menu);const [dots,live]=menu.querySelectorAll("button");
+dots.onclick=()=>live.hidden=!live.hidden;
+live.onclick=()=>{live.hidden=true;tabs.querySelector('[data-t="Live"]')?.click()};
+draw();
+
+/* 5 taps on the name opens admin (the database still checks the admin role) */
+let n=0,t;q("header .logo").addEventListener("click",()=>{clearTimeout(t);t=setTimeout(()=>n=0,1500);if(++n>=5){n=0;setTimeout(()=>location.hash="admin")}});
+
+/* balance above the stake box */
+const bl=el("div","","margin:8px 0;font-weight:700");q("#st").before(bl);
+const balance=async()=>{const {data:{user}}=await SB.auth.getUser();if(!user)return bl.textContent="";
+ const {data}=await SB.from("profiles").select("balance").eq("id",user.id).single();
+ if(data)bl.textContent="Salio: TZS "+Number(data.balance).toLocaleString()};
+document.addEventListener("click",()=>setTimeout(balance,600));balance();
+
+/* bet slip codes */
+const bets=q('[data-v="bets"]');
+const box=el("div",'<input placeholder="Namba ya mkeka"> <button class="btn">Pakia mkeka</button><div></div>');bets.append(box);
+const [inp,go]=box.children,list=box.lastElementChild;
+go.onclick=async()=>{const r=await run(SB.rpc("load_code",{p_code:inp.value}));if(!r)return;
+ if(!r.length)return toast("Namba haipo au mechi zimeanza.");
+ sel.clear();r.forEach(x=>sel.set(x.match_id+"|"+x.market+"|"+x.outcome,{n:x.name+" · "+x.outcome,o:+x.price,m:x.match_id,mk:x.market,oc:x.outcome}));
+ slip();q("#sp").classList.add("open");toast("Mechi "+r.length+" zimepakiwa. Weka dau.")};
+const codes=async()=>{const {data:{user}}=await SB.auth.getUser();if(!user)return list.innerHTML="";
+ const {data}=await SB.from("bets").select("code,odds,stake,status").eq("user_id",user.id).order("id",{ascending:false}).limit(20);
+ list.innerHTML=(data||[]).map(b=>`<p><b>${esc(b.code)}</b> · odds ${b.odds} · TZS ${b.stake} · ${esc(b.status)} <button data-c="${esc(b.code)}">Share</button></p>`).join("")};
+list.onclick=e=>{const c=e.target.dataset.c;if(!c)return;const text="Mkeka wangu eArenaBet: "+c;
+ navigator.share?navigator.share({text}).catch(()=>{}):navigator.clipboard.writeText(c).then(()=>toast("Imenakiliwa"))};
+
+/* admin: players */
+const pl=el("div",'<h3>Wachezaji</h3><input placeholder="Tafuta namba ya simu"><div></div>');q('[data-v="admin"]').append(pl);
+const find=pl.children[1],rows=pl.lastElementChild;
+const players=async()=>{const {data:a}=await SB.rpc("is_admin");pl.hidden=!a;if(!a)return;
+ const {data}=await SB.from("profiles").select("id,phone,balance,blocked_until").ilike("phone","%"+find.value.replace(/\D/g,"")+"%").order("created_at",{ascending:false}).limit(50);
+ rows.innerHTML=(data||[]).map(p=>`<p data-u="${p.id}">${esc(p.phone)} · TZS ${p.balance}${p.blocked_until&&(p.blocked_until==="infinity"||new Date(p.blocked_until)>new Date())?" · 🔒":""}<br><button data-a="money">± Salio</button> <button data-a="block">Funga/Fungua</button></p>`).join("")};
+find.oninput=players;
+rows.onclick=async e=>{const a=e.target.dataset.a;if(!a)return;const row=e.target.closest("p");
+ const f=el("div",a=="money"?'<input placeholder="Kiasi (-500 kupunguza)"><input placeholder="Sababu"><button>Hifadhi</button>':'<input placeholder="Saa (0 fungua, -1 funga kabisa)"><button>Hifadhi</button>');
+ row.append(f);const i=f.querySelectorAll("input");
+ f.querySelector("button").onclick=async()=>{const v=Number(i[0].value);if(i[0].value===""||!isFinite(v))return toast("Weka namba.");
+  const ok=await run(a=="money"?SB.rpc("admin_adjust",{p_user:row.dataset.u,p_amount:v,p_reason:i[1].value}):SB.rpc("admin_block",{p_user:row.dataset.u,p_hours:v}));
+  if(ok){toast("Imehifadhiwa");players()}}};
+const refresh=()=>{codes();players()};addEventListener("hashchange",refresh);setTimeout(refresh,800);
+})();
