@@ -70,4 +70,34 @@ ml.onclick=async e=>{const x=e.target.dataset.x;if(!x)return;const p=e.target.cl
  else r=SB.rpc("void_match_admin",{p_id:id});
  e.target.blur();if(await run(r)){toast("Imehifadhiwa");matches()}};
 addEventListener("hashchange",matches);setTimeout(matches,900);setInterval(()=>{if(location.hash==="#admin")matches()},30000);
+
+/* customer care chat */
+const fab=el("button","💬","position:fixed;right:14px;bottom:150px;z-index:50;font-size:24px;padding:10px;border-radius:50%");
+const win=el("div",'<b>Huduma kwa Wateja</b> <button>✕</button><div style="height:40vh;overflow:auto"></div><input maxlength="1000" placeholder="Andika ujumbe"> <button class="btn">Tuma</button>',"position:fixed;left:10px;right:10px;bottom:80px;z-index:60;background:#0b1730;color:#fff;border:1px solid #2c4470;border-radius:12px;padding:12px");
+win.hidden=true;document.body.append(fab,win);
+const [,close,log,msg,send]=win.children;
+const me=async()=>(await SB.auth.getUser()).data.user;
+const bubbles=(a,mine)=>a.map(x=>`<p style="text-align:${x.from_admin===mine?"right":"left"};overflow-wrap:anywhere">${esc(x.body)}<br><small style="opacity:.6">${new Date(x.created_at).toLocaleString()}</small></p>`).join("");
+const load=async()=>{const u=await me();if(!u)return;
+ const {data}=await SB.from("messages").select("*").eq("user_id",u.id).order("id",{ascending:false}).limit(50);
+ log.innerHTML=bubbles((data||[]).reverse(),false);log.scrollTop=log.scrollHeight};
+fab.onclick=async()=>{if(!await me())return toast("Ingia kwanza (Login) ili uandike.");win.hidden=false;load()};
+close.onclick=()=>win.hidden=true;
+send.onclick=async()=>{const u=await me(),body=msg.value.trim();if(!u||!body)return;send.disabled=true;
+ if(await run(SB.from("messages").insert({user_id:u.id,body}))){msg.value="";await load()}send.disabled=false};
+
+/* admin inbox */
+const inbox=el("div",'<h3>Ujumbe wa wateja</h3><div></div><div hidden><b></b><div style="max-height:40vh;overflow:auto"></div><input maxlength="1000" placeholder="Jibu"> <button class="btn">Jibu</button></div>');
+q('[data-v="admin"]').prepend(inbox);
+const [,people,chat]=inbox.children,[who,thread,ans,reply]=chat.children;let open=null,all=[];
+const show1=()=>{thread.innerHTML=bubbles(all.filter(x=>x.user_id===open).reverse(),true)};
+const mail=async()=>{const {data:a}=await SB.rpc("is_admin");inbox.hidden=!a;if(!a)return;
+ const {data}=await SB.from("messages").select("*,profiles(phone)").order("id",{ascending:false}).limit(500);all=data||[];
+ const seen=new Set();people.innerHTML=all.filter(x=>!seen.has(x.user_id)&&seen.add(x.user_id)).map(x=>`<button data-u="${x.user_id}" style="display:block;width:100%;text-align:left">${x.from_admin?"":"🔴 "}${esc(x.profiles?.phone)}: ${esc(x.body.slice(0,30))}</button>`).join("")||"<p>Hakuna ujumbe.</p>";
+ if(open)show1()};
+people.onclick=e=>{const b=e.target.closest("[data-u]");if(!b)return;open=b.dataset.u;who.textContent=b.textContent;chat.hidden=false;show1()};
+reply.onclick=async()=>{const body=ans.value.trim();if(!open||!body)return;reply.disabled=true;
+ if(await run(SB.from("messages").insert({user_id:open,body,from_admin:true}))){ans.value="";await mail()}reply.disabled=false};
+addEventListener("hashchange",mail);setTimeout(mail,1000);
+setInterval(()=>{if(!win.hidden)load();if(location.hash==="#admin")mail()},10000);
 })();
