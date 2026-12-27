@@ -31,8 +31,8 @@ async function loadMe(){
   me=null;bets.length=0;txs.length=0;bal=0;
   if(session){
     const [p,b,t]=await Promise.all([SB.from("profiles").select("*").eq("id",session.user.id).single(),
-      SB.from("bets").select("*").order("created_at",{ascending:false}).limit(50),
-      SB.from("transactions").select("*").order("created_at",{ascending:false}).limit(50)]);
+      SB.from("bets").select("*").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(50),
+      SB.from("transactions").select("*").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(50)]);
     me=p.data;if(me){bal=+me.balance;
       bets.push(...(b.data||[]).map(x=>({n:x.selections.map(s=>s.name+" ("+s.pick+")").join(", ")+" \u2022 "+x.status,o:+x.odds,s:+x.stake,p:x.status=="won"?+x.payout:x.stake*x.odds})));
       txs.push(...(t.data||[]).map(x=>[x.type=="deposit"?"d":"w",x.network+" \u2022 "+x.status,+x.amount]))}}
