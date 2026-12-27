@@ -62,12 +62,18 @@ const history=async(id,phone)=>{view.innerHTML="<p>Inapakia…</p>";const {data,
  if(error){view.innerHTML="<p>"+x(error.message)+"</p>";return}
  const d=t=>new Date(t).toLocaleString();
  view.innerHTML=`<button class="btn ghost">‹ Watumiaji wote</button><h3>${x(phone)}</h3><h4>Miamala</h4>`+(data.tx.map(t=>`<p>${x(t.type)} · ${x(t.status)}<br><b>${tz(t.amount)}</b> <small>${d(t.created_at)}</small></p>`).join("")||"<p>Hakuna</p>")+"<h4>Mikeka</h4>"+(data.bets.map(b=>`<p>#${b.id} · ${x(b.status)} · odds ${b.odds}<br>Dau <b>${tz(b.stake)}</b>${b.payout?" · Malipo "+tz(b.payout):""}<br><small>${d(b.created_at)}</small></p>`).join("")||"<p>Hakuna</p>");
- view.querySelector("button").onclick=()=>users()};
+ view.querySelector("button").onclick=()=>users();counts(id)};
 view.addEventListener("click",e=>{if(!e.target.dataset.hist)return;const p=e.target.closest("[data-u]");history(p.dataset.u,p.querySelector("b").textContent)});
-const T=[["📊","Ripoti ya siku","report"],["💵","Withdrawals","wd"],["📊","Today's summary","sum"],["⚙️","Mipangilio ya mfumo"],["👥","Users","users"],["🎁","Bonus ya Referral"],["💬","Huduma kwa Wateja",inbox],["🤖","Chat za msaidizi","bot"],["🤝","Affiliate"],["💸","Malipo ya affiliate"],["🖼️","Mabango ya Home"],["➕","Ongeza matches","add"],["📝","Matches za mkono","up"],["🔴","Live betting","live"],["🏁","Maliza matches","end"],["📜","Kumbukumbu za admin"]];
+const allBets=async()=>{view.innerHTML="<p>Inapakia…</p>";const {data,error}=await SB.rpc("admin_bets");if(cur!=="allbets")return;
+ if(error){view.innerHTML="<p>"+x(error.message)+"</p>";return}
+ view.innerHTML='<input placeholder="Tafuta namba">'+(data.map(b=>`<div data-ph="${x(b.phone)}"><hr><b>${x(b.phone)}</b> · #${b.id} · ${x(b.status)}<br>Odds <b>${b.odds}</b> · Dau <b>${tz(b.stake)}</b><br>${b.status==="pending"?"Anaweza kushinda "+tz(Math.round(b.stake*b.odds)):"Malipo "+tz(b.payout)}<br><small>${new Date(b.created_at).toLocaleString()}</small><details><summary>Mechi ${b.selections.length}</summary>${b.selections.map(m=>`<p>${x(m.name)}<br><small>${x(m.pick)} @ ${x(m.odds)}</small></p>`).join("")}</details></div>`).join("")||"<p>Hakuna mikeka</p>");
+ const i=view.querySelector("input");i.oninput=()=>view.querySelectorAll("[data-ph]").forEach(d=>d.hidden=!d.dataset.ph.includes(i.value.trim()))};
+const counts=async id=>{const {data,error}=await SB.rpc("admin_counts",{p_user:id}),h=view.querySelector("h3");if(error||!h)return;
+ h.insertAdjacentHTML("afterend","<h4>Jumla ya majaribio</h4>"+(data.map(c=>`<p>${x(c.type)} · ${x(c.status)}: <b>mara ${c.n}</b> (${tz(c.total)})</p>`).join("")||"<p>Hakuna</p>"))};
+const T=[["🧾","Mikeka ya wateja","allbets"],["📊","Ripoti ya siku","report"],["💵","Withdrawals","wd"],["📊","Today's summary","sum"],["⚙️","Mipangilio ya mfumo"],["👥","Users","users"],["🎁","Bonus ya Referral"],["💬","Huduma kwa Wateja",inbox],["🤖","Chat za msaidizi","bot"],["🤝","Affiliate"],["💸","Malipo ya affiliate"],["🖼️","Mabango ya Home"],["➕","Ongeza matches","add"],["📝","Matches za mkono","up"],["🔴","Live betting","live"],["🏁","Maliza matches","end"],["📜","Kumbukumbu za admin"]];
 const home=()=>{cur="";view.innerHTML="";if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}wrap.hidden=false;back.hidden=true};
 const open=([, ,k])=>{if(!k)return say("Sehemu hii bado haijaunganishwa");wrap.hidden=true;back.hidden=false;
- if(typeof k!=="string"){view.append(k);view.dataset.moved=1;cur="el";return}cur=k;view.innerHTML="";k==="sum"?summary():k==="add"?add():k==="bot"?bots():k==="wd"?wds():k==="users"?users():k==="report"?report():list(k)};
+ if(typeof k!=="string"){view.append(k);view.dataset.moved=1;cur="el";return}cur=k;view.innerHTML="";k==="sum"?summary():k==="add"?add():k==="bot"?bots():k==="wd"?wds():k==="users"?users():k==="report"?report():k==="allbets"?allBets():list(k)};
 T.filter(t=>t[2]).forEach(t=>{const b=document.createElement("button");b.innerHTML=`<span>${t[0]}</span>${t[1]}${t[2]?"":"<br><small>Inakuja</small>"}`;b.onclick=()=>open(t);wrap.append(b)});
 back.onclick=()=>{if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}home()};
 setInterval(()=>{if(location.hash==="#admin"&&["up","live","end"].includes(cur))list(cur)},20000);
