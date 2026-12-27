@@ -318,9 +318,9 @@ $("#ix").onclick=()=>box.hidden=true;addEventListener("appinstalled",()=>box.hid
 window.supabase=Object.assign({},lib,{createClient:(...a)=>window.sbc=mk(...a)})})();
 </script>
 <script src="config.js"></script>
-<script src="backend.js?v=7"></script>
+<script src="backend.js?v=8"></script>
 <script src="ziada.js?v=12"></script>
-<script src="admin.js?v=6"></script>
+<script src="admin.js?v=7"></script>
 <script src="zaidi.js?v=4"></script>
 <script src="msaidizi.js?v=3"></script>
 <script src="roulette.js?v=1"></script>
@@ -333,6 +333,12 @@ if(!session){if(uid)el.value="";uid=null;return}
 if(uid!==session.user.id){const{data}=await sb.from("profiles").select("phone").eq("id",session.user.id).single();if(!data||!data.phone)return;uid=session.user.id;el.value=data.phone}}
 catch(e){console.warn(e)}finally{busy=false}}
 setInterval(fill,700)})();
+</script>
+<script>/* Kujifungia: kuzuia deposit kwa muda */
+setInterval(()=>{const am=document.getElementById("am");if(!am||!window.sbc||document.getElementById("selfx"))return;
+const b=document.createElement("button");b.id="selfx";b.type="button";b.className="btn ghost";b.style.marginTop="10px";b.textContent="Nizuie kuweka pesa (siku 7)";
+b.onclick=async()=>{if(!confirm("Hutaweza ku-deposit kwa siku 7. Huwezi kuondoa mwenyewe. Uendelee?"))return;const{error}=await window.sbc.rpc("self_block");alert(error?error.message:"Umezuiwa kwa siku 7.")};
+am.parentElement.appendChild(b)},1000);
 </script>
 </body>
 </html>

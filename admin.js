@@ -40,6 +40,7 @@ view.addEventListener("click",async e=>{const v=e.target.dataset.wOk;if(v===unde
  const {error}=await SB.rpc("admin_withdraw_decide",{p_id:+p.dataset.w,p_ok:ok});
  say(error?error.message:ok?"Imethibitishwa":"Imekataliwa, salio limerudishwa");wds()});
 setInterval(()=>{if(location.hash==="#admin"&&cur==="wd")wds()},15000);
+let lastW=0;setInterval(async()=>{if(location.hash!=="#admin")return;const {data}=await SB.rpc("admin_withdrawals");if(!data||!data.length)return;const m=Math.max(...data.map(w=>w.id));if(m>lastW){lastW=m;say("Maombi ya kutoa yanayosubiri: "+data.length);navigator.vibrate&&navigator.vibrate(300)}},20000);
 const T=[["💵","Withdrawals","wd"],["📊","Today's summary","sum"],["⚙️","Mipangilio ya mfumo"],["👥","Players",players],["🎁","Bonus ya Referral"],["💬","Huduma kwa Wateja",inbox],["🤖","Chat za msaidizi","bot"],["🤝","Affiliate"],["💸","Malipo ya affiliate"],["🖼️","Mabango ya Home"],["➕","Ongeza matches","add"],["📝","Matches za mkono","up"],["🔴","Live betting","live"],["🏁","Maliza matches","end"],["📜","Kumbukumbu za admin"]];
 const home=()=>{cur="";view.innerHTML="";if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}wrap.hidden=false;back.hidden=true};
 const open=([, ,k])=>{if(!k)return say("Sehemu hii bado haijaunganishwa");wrap.hidden=true;back.hidden=false;

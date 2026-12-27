@@ -107,7 +107,7 @@ const mv2=async k=>{
   if(!me)return openAuth("login");const a=+q("#am").value,w={set textContent(v){q("#wm").textContent=v;toast(v)}},p=q("#ph").value.trim();
   if(!(a>0))return w.textContent="Enter an amount.";if(p.length<9)return w.textContent="Enter a valid phone number.";
   if(k=="d"){w.textContent="Sending request...";
-    const r=await SB.functions.invoke("deposit",{body:{network:q("#net").value,phone:p,amount:a}});
+    const r=await depOnce({network:q("#net").value,phone:p,amount:a});
     if(r.error){let m="Payment request failed. Try again.";try{const j=await r.error.context.json();if(j.error)m=j.error}catch(e){}return w.textContent=m}
     w.textContent="Check your phone and enter your mobile money PIN to pay. Your balance updates automatically.";q("#am").value="";
     let n=0;const iv=setInterval(async()=>{await loadMe();if(++n>24)clearInterval(iv)},5000);return}
@@ -160,3 +160,8 @@ document.addEventListener("click",async e=>{
 
 await loadMe();cs.textContent="\u25cf Connected";cs.style.color="var(--g)";loadMatches();loadHero();loadBanners();loadLive();setInterval(loadLive,15000);
 })();
+
+/* Zuia deposit mbili ndani ya sekunde 30 */
+var depUntil=0;
+async function depOnce(body){if(Date.now()<depUntil)return{error:{context:{json:async()=>({error:"Subiri sekunde 30. Weka PIN kwenye simu yako."})}}};
+depUntil=Date.now()+30000;const r=await SB.functions.invoke("deposit",{body});if(r.error)depUntil=0;return r}
