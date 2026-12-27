@@ -325,15 +325,14 @@ window.supabase=Object.assign({},lib,{createClient:(...a)=>window.sbc=mk(...a)})
 <script src="msaidizi.js?v=3"></script>
 <script src="roulette.js?v=1"></script>
 <script src="vlive.js?v=3"></script>
-<script>/* Deposit/withdraw: namba iliyosajiliwa tu */
-(()=>{let uid=null,phone="",busy=false;
-async function lock(){const el=document.getElementById("ph"),sb=window.sbc;if(!el||!sb||busy)return;busy=true;
+<script>/* Namba ya mteja inajazwa mwanzoni; anaweza kuibadilisha */
+(()=>{let uid=null,busy=false;
+async function fill(){const el=document.getElementById("ph"),sb=window.sbc;if(!el||!sb||busy)return;busy=true;
 try{const{data:{session}}=await sb.auth.getSession();
-if(!session){if(uid){el.value="";el.readOnly=false}uid=null;phone="";return}
-if(uid!==session.user.id){el.value="";const{data}=await sb.from("profiles").select("phone").eq("id",session.user.id).single();if(!data||!data.phone)return;uid=session.user.id;phone=data.phone}
-el.readOnly=true;if(el.value!==phone)el.value=phone}
+if(!session){if(uid)el.value="";uid=null;return}
+if(uid!==session.user.id){const{data}=await sb.from("profiles").select("phone").eq("id",session.user.id).single();if(!data||!data.phone)return;uid=session.user.id;el.value=data.phone}}
 catch(e){console.warn(e)}finally{busy=false}}
-setInterval(lock,700)})();
+setInterval(fill,700)})();
 </script>
 </body>
 </html>
