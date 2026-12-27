@@ -112,7 +112,7 @@ const win=el("div",'<b>Customer care</b> <button>✕</button><div style="height:
 fab.id="helpfab";win.hidden=true;document.body.append(fab,win);
 const [,close,log,msg,send]=win.children;
 const me=async()=>(await SB.auth.getUser()).data.user;
-const bubbles=(a,mine)=>a.map(x=>`<p style="text-align:${x.from_admin===mine?"right":"left"};overflow-wrap:anywhere">${esc(x.body)}<br><small style="opacity:.6">${new Date(x.created_at).toLocaleString()}</small></p>`).join("");
+const bubbles=(a,mine)=>a.map(x=>`<p style="text-align:${x.from_admin===mine?"right":"left"};overflow-wrap:anywhere">${!mine&&x.from_admin?"<b>Samweli</b><br>":""}${esc(x.body)}<br><small style="opacity:.6">${new Date(x.created_at).toLocaleString()}</small></p>`).join("");
 const load=async()=>{const u=await me();if(!u)return;
  const {data}=await SB.from("messages").select("*").eq("user_id",u.id).order("id",{ascending:false}).limit(50);
  log.innerHTML=bubbles((data||[]).reverse(),false);log.scrollTop=log.scrollHeight};
