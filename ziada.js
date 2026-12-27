@@ -59,17 +59,20 @@ const leg=(s,m)=>{if(!m)return null;const sc=String(m.score||"").match(/(\d+)\D+
  return null};
 const mark=async()=>{const ids=[...new Set(mine.flatMap(b=>b.selections.map(s=>s.match_id)))];if(!ids.length)return;
  const {data}=await SB.from("matches").select(MF).in("id",ids);
- list.querySelectorAll(".bc").forEach(c=>{const b=mine.find(x=>x.id==c.dataset.id2);if(!b||b.status!=="pending")return;
-  const r=b.selections.map(s=>leg(s,(data||[]).find(m=>m.id===s.match_id))),t=c.querySelector(".bl b:last-child");
-  if(r.includes(false)){t.textContent="Imekosa";t.className="ll"}
+ let moved=false;mine.forEach(b=>{if(b.status!=="pending")return;const d=b.selections.some(s=>leg(s,(data||[]).find(m=>m.id===s.match_id))===false);if(d!==!!b.dead){b.dead=d;moved=true}});
+ if(moved)paintBets();
+ list.querySelectorAll(".bc").forEach(c=>{const b=mine.find(x=>x.id==c.dataset.id2);if(!b)return;
+  const t=c.querySelector(".bl b:last-child"),st=b.dead?"lost":b.status;
+  t.textContent=({won:"Won",lost:"Lost",pending:"Pending",cashed:"Cashed out",void:"Void"})[st]||st;t.className=st==="won"?"lw":st==="lost"?"ll":"";
+  if(b.status!=="pending"||b.dead){c.querySelector("[data-co]")?.remove();return}
   const open=b.selections.every(s=>{const m=(data||[]).find(m=>m.id===s.match_id);return m&&(!m.starts_at||new Date(m.starts_at)>new Date())});
   c.querySelector("[data-co]")?.remove();if(!open)return;
   const k=Object.assign(document.createElement("button"),{className:"btn",textContent:"Cash out TZS "+Math.round(b.stake*.8).toLocaleString()});k.dataset.co=b.id;k.style.cssText="width:100%;margin-top:8px";
-  k.onclick=async e=>{e.stopPropagation();if(!confirm(k.textContent+"?"))return;k.disabled=true;const {error}=await SB.rpc("cash_out",{p_bet:b.id});if(error){alert(error.message);k.disabled=false}else{alert("Cash out imefanikiwa");location.reload()}};
+  k.onclick=async e=>{e.stopPropagation();if(!confirm(k.textContent+"?"))return;k.disabled=true;const {error}=await SB.rpc("cash_out",{p_bet:b.id});if(error){alert("Cash out is not available. A match may have started.");k.disabled=false}else{alert("Cash out successful");location.reload()}};
   c.appendChild(k)})};
 const money=n=>"TZS "+Number(n||0).toLocaleString();
 const paintBets=()=>{tOpen.className="btn"+(done?" ghost":"");tDone.className="btn"+(done?"":" ghost");
- list.innerHTML=mine.filter(b=>(b.status!=="pending")===done).map(b=>`<div class="bc" data-id2="${b.id}"><div class="bl"><b>${b.selections.length>1?"Multibet "+b.selections.length:"Single"}</b><b>${esc(b.status)}</b></div>
+ list.innerHTML=mine.filter(b=>(b.status!=="pending"||!!b.dead)===done).map(b=>`<div class="bc" data-id2="${b.id}"><div class="bl"><b>${b.selections.length>1?"Multibet "+b.selections.length:"Single"}</b><b>${esc(b.status)}</b></div>
  <div class="bl"><small>${new Date(b.created_at).toLocaleString()}</small><small>ID #${b.id}</small></div><div class="bl">Odds<b>${b.odds}</b></div><div class="bl">Stake<b>${money(b.stake)}</b></div>
  <div class="bl">${b.status==="pending"?"Possible payout":"Payout"}<b>${money(b.status==="pending"?b.stake*b.odds:b.payout)}</b></div><div class="bt"><button class="btn ghost" data-d="${b.id}">Details</button><button class="btn" data-share="${esc(b.code)}">Share</button></div><div></div></div>`).join("")||"<p>No bets here.</p>"};
 tOpen.onclick=()=>{done=false;paintBets();mark()};tDone.onclick=()=>{done=true;paintBets();mark()};
@@ -83,7 +86,7 @@ window.eabShare=share;
 list.onclick=async e=>{const c=e.target.dataset.share;if(c)return share(c);const id=e.target.dataset.d;if(!id)return;
  const b=mine.find(x=>x.id==id),box=e.target.parentElement.nextElementSibling;if(box.innerHTML)return box.innerHTML="";
  const {data}=await SB.from("matches").select(MF).in("id",b.selections.map(s=>s.match_id));
- box.innerHTML=b.selections.map(s=>{const m=(data||[]).find(x=>x.id===s.match_id)||{};const r=leg(s,m);return `<hr><div class="${r===true?"lw":r===false?"ll":""}">${r===true?"✅ Imeshinda":r===false?"❌ Imekosa":"⏳ Bado"}<br><small>${m.starts_at?new Date(m.starts_at).toLocaleString():""}</small><div class="bl"><span>${esc(s.name)}</span><b>${esc(m.score||"")}</b></div><div class="bl"><small>${esc(s.market||"")} - ${esc(s.outcome||s.pick)}</small><b>${s.odds}</b></div></div>`}).join("")};
+ box.innerHTML=b.selections.map(s=>{const m=(data||[]).find(x=>x.id===s.match_id)||{};const r=leg(s,m);return `<hr><div class="${r===true?"lw":r===false?"ll":""}">${r===true?"✅ Won":r===false?"❌ Lost":"⏳ Pending"}<br><small>${m.starts_at?new Date(m.starts_at).toLocaleString():""}</small><div class="bl"><span>${esc(s.name)}</span><b>${esc(m.score||"")}</b></div><div class="bl"><small>${esc(s.market||"")} - ${esc(s.outcome||s.pick)}</small><b>${s.odds}</b></div></div>`}).join("")};
 const bk=el("button","Booking code");bk.className="btn ghost";q("#st").before(bk);
 bk.onclick=async()=>{const p=[...sel.values()].filter(x=>x.mk).map(x=>({match_id:x.m,market:x.mk,outcome:x.oc}));if(!p.length)return toast("Add selections first.");
  const c=await run(SB.rpc("book",{p_sel:p}));if(c)share(c)};

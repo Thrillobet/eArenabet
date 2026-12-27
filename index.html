@@ -318,8 +318,8 @@ $("#ix").onclick=()=>box.hidden=true;addEventListener("appinstalled",()=>box.hid
 window.supabase=Object.assign({},lib,{createClient:(...a)=>window.sbc=mk(...a)})})();
 </script>
 <script src="config.js"></script>
-<script src="backend.js?v=8"></script>
-<script src="ziada.js?v=14"></script>
+<script src="backend.js?v=9"></script>
+<script src="ziada.js?v=15"></script>
 <script src="admin.js?v=9"></script>
 <script src="zaidi.js?v=4"></script>
 <script src="msaidizi.js?v=3"></script>
@@ -336,8 +336,8 @@ setInterval(fill,700)})();
 </script>
 <script>/* Kujifungia: kuzuia deposit kwa muda */
 setInterval(()=>{const am=document.getElementById("am");if(!am||!window.sbc||document.getElementById("selfx"))return;
-const b=document.createElement("button");b.id="selfx";b.type="button";b.className="btn ghost";b.style.marginTop="10px";b.textContent="Nizuie kuweka pesa (siku 7)";
-b.onclick=async()=>{if(!confirm("Hutaweza ku-deposit kwa siku 7. Huwezi kuondoa mwenyewe. Uendelee?"))return;const{error}=await window.sbc.rpc("self_block");alert(error?error.message:"Umezuiwa kwa siku 7.")};
+const b=document.createElement("button");b.id="selfx";b.type="button";b.className="btn ghost";b.style.marginTop="10px";b.textContent="Block my deposits (7 days)";
+b.onclick=async()=>{if(!confirm("You will not be able to deposit for 7 days and cannot undo this yourself. Continue?"))return;const{error}=await window.sbc.rpc("self_block");alert(error?error.message:"Deposits blocked for 7 days.")};
 am.parentElement.appendChild(b)},1000);
 </script>
 </body>

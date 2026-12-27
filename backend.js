@@ -163,5 +163,5 @@ await loadMe();cs.textContent="\u25cf Connected";cs.style.color="var(--g)";loadM
 
 /* Zuia deposit mbili ndani ya sekunde 30 */
 var depUntil=0;
-async function depOnce(body){if(Date.now()<depUntil)return{error:{context:{json:async()=>({error:"Subiri sekunde 30. Weka PIN kwenye simu yako."})}}};
+async function depOnce(body){if(Date.now()<depUntil)return{error:{context:{json:async()=>({error:"Please wait 30 seconds and enter your PIN on your phone."})}}};
 depUntil=Date.now()+30000;const r=await SB.functions.invoke("deposit",{body});if(r.error)depUntil=0;return r}
