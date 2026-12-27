@@ -45,17 +45,29 @@ setInterval(()=>{if(location.hash==="#admin"&&cur==="wd")wds()},15000);
 let lastW=0;setInterval(async()=>{if(location.hash!=="#admin")return;const {data}=await SB.rpc("admin_withdrawals");if(!data||!data.length)return;const m=Math.max(...data.map(w=>w.id));if(m>lastW){lastW=m;say("Maombi ya kutoa yanayosubiri: "+data.length);navigator.vibrate&&navigator.vibrate(300)}},20000);
 const users=async()=>{view.innerHTML="<p>Inapakia…</p>";const {data,error}=await SB.rpc("admin_users");if(cur!=="users")return;
  if(error){view.innerHTML="<p>"+x(error.message)+"</p>";return}
- view.innerHTML=`<input id="uq" placeholder="Tafuta namba"><small>Watumiaji: ${data.length}</small>`+data.map(u=>`<p data-u="${u.id}" data-old="${u.balance}"><b>${x(u.phone)}</b><br>Salio: TZS ${Number(u.balance).toLocaleString()}<br><input inputmode="numeric" value="${u.balance}"> <button class="btn" data-save="1">Badilisha salio</button></p>`).join("");
+ view.innerHTML=`<input id="uq" placeholder="Tafuta namba"><small>Watumiaji: ${data.length}</small>`+data.map(u=>`<p data-u="${u.id}" data-old="${u.balance}"><b>${x(u.phone)}</b><br>Salio: TZS ${Number(u.balance).toLocaleString()}<br><input inputmode="numeric" value="${u.balance}"> <button class="btn" data-save="1">Badilisha salio</button> <button class="btn ghost" data-hist="1">Historia</button></p>`).join("");
  view.querySelector("#uq").oninput=e=>view.querySelectorAll("[data-u]").forEach(p=>p.hidden=!p.querySelector("b").textContent.includes(e.target.value.trim()))};
 view.addEventListener("click",async e=>{if(!e.target.dataset.save)return;const p=e.target.closest("[data-u]"),v=p.querySelector("input").value.trim(),n=Number(v);
  if(v===""||!(n>=0))return say("Weka salio sahihi");
  if(!confirm(p.querySelector("b").textContent+": salio kutoka "+p.dataset.old+" kuwa "+n+"?"))return;
  e.target.disabled=true;const {error}=await SB.rpc("admin_set_balance",{p_user:p.dataset.u,p_old:+p.dataset.old,p_new:n});
  say(error?error.message:"Salio limebadilishwa");users()});
-const T=[["💵","Withdrawals","wd"],["📊","Today's summary","sum"],["⚙️","Mipangilio ya mfumo"],["👥","Users","users"],["🎁","Bonus ya Referral"],["💬","Huduma kwa Wateja",inbox],["🤖","Chat za msaidizi","bot"],["🤝","Affiliate"],["💸","Malipo ya affiliate"],["🖼️","Mabango ya Home"],["➕","Ongeza matches","add"],["📝","Matches za mkono","up"],["🔴","Live betting","live"],["🏁","Maliza matches","end"],["📜","Kumbukumbu za admin"]];
+const tz=n=>"TZS "+Number(n||0).toLocaleString();
+const report=()=>{const today=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Dar_es_Salaam"});view.innerHTML=`<input type="date" value="${today}"><div></div>`;
+ const i=view.querySelector("input"),o=view.querySelector("div");
+ const load=async()=>{const {data:r,error}=await SB.rpc("admin_report",{p_day:i.value});if(error){o.textContent=error.message;return}
+  o.innerHTML=[["Deposits",r.dep],["Withdrawals zilizolipwa",r.wd],["Withdrawals zinazosubiri (zote)",r.wdp],["Dau",r.stake],["Malipo ya mikeka",r.paid],["Dau ambalo bado liko wazi",r.open],["Faida/hasara ya mikeka iliyofungwa",r.stake-r.open-r.paid]].map(([k,v])=>`<p>${k}<br><b>${tz(v)}</b></p>`).join("")};
+ i.onchange=load;load()};
+const history=async(id,phone)=>{view.innerHTML="<p>Inapakia…</p>";const {data,error}=await SB.rpc("admin_history",{p_user:id});if(cur!=="users")return;
+ if(error){view.innerHTML="<p>"+x(error.message)+"</p>";return}
+ const d=t=>new Date(t).toLocaleString();
+ view.innerHTML=`<button class="btn ghost">‹ Watumiaji wote</button><h3>${x(phone)}</h3><h4>Miamala</h4>`+(data.tx.map(t=>`<p>${x(t.type)} · ${x(t.status)}<br><b>${tz(t.amount)}</b> <small>${d(t.created_at)}</small></p>`).join("")||"<p>Hakuna</p>")+"<h4>Mikeka</h4>"+(data.bets.map(b=>`<p>#${b.id} · ${x(b.status)} · odds ${b.odds}<br>Dau <b>${tz(b.stake)}</b>${b.payout?" · Malipo "+tz(b.payout):""}<br><small>${d(b.created_at)}</small></p>`).join("")||"<p>Hakuna</p>");
+ view.querySelector("button").onclick=()=>users()};
+view.addEventListener("click",e=>{if(!e.target.dataset.hist)return;const p=e.target.closest("[data-u]");history(p.dataset.u,p.querySelector("b").textContent)});
+const T=[["📊","Ripoti ya siku","report"],["💵","Withdrawals","wd"],["📊","Today's summary","sum"],["⚙️","Mipangilio ya mfumo"],["👥","Users","users"],["🎁","Bonus ya Referral"],["💬","Huduma kwa Wateja",inbox],["🤖","Chat za msaidizi","bot"],["🤝","Affiliate"],["💸","Malipo ya affiliate"],["🖼️","Mabango ya Home"],["➕","Ongeza matches","add"],["📝","Matches za mkono","up"],["🔴","Live betting","live"],["🏁","Maliza matches","end"],["📜","Kumbukumbu za admin"]];
 const home=()=>{cur="";view.innerHTML="";if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}wrap.hidden=false;back.hidden=true};
 const open=([, ,k])=>{if(!k)return say("Sehemu hii bado haijaunganishwa");wrap.hidden=true;back.hidden=false;
- if(typeof k!=="string"){view.append(k);view.dataset.moved=1;cur="el";return}cur=k;view.innerHTML="";k==="sum"?summary():k==="add"?add():k==="bot"?bots():k==="wd"?wds():k==="users"?users():list(k)};
+ if(typeof k!=="string"){view.append(k);view.dataset.moved=1;cur="el";return}cur=k;view.innerHTML="";k==="sum"?summary():k==="add"?add():k==="bot"?bots():k==="wd"?wds():k==="users"?users():k==="report"?report():list(k)};
 T.filter(t=>t[2]).forEach(t=>{const b=document.createElement("button");b.innerHTML=`<span>${t[0]}</span>${t[1]}${t[2]?"":"<br><small>Inakuja</small>"}`;b.onclick=()=>open(t);wrap.append(b)});
 back.onclick=()=>{if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}home()};
 setInterval(()=>{if(location.hash==="#admin"&&["up","live","end"].includes(cur))list(cur)},20000);
