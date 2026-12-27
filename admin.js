@@ -70,10 +70,25 @@ const allBets=async()=>{view.innerHTML="<p>Inapakia…</p>";const {data,error}=a
  const i=view.querySelector("input");i.oninput=()=>view.querySelectorAll("[data-ph]").forEach(d=>d.hidden=!d.dataset.ph.includes(i.value.trim()))};
 const counts=async id=>{const {data,error}=await SB.rpc("admin_counts",{p_user:id}),h=view.querySelector("h3");if(error||!h)return;
  h.insertAdjacentHTML("afterend","<h4>Jumla ya majaribio</h4>"+(data.map(c=>`<p>${x(c.type)} · ${x(c.status)}: <b>mara ${c.n}</b> (${tz(c.total)})</p>`).join("")||"<p>Hakuna</p>"))};
-const T=[["🧾","Mikeka ya wateja","allbets"],["📊","Ripoti ya siku","report"],["💵","Withdrawals","wd"],["📊","Today's summary","sum"],["⚙️","Mipangilio ya mfumo"],["👥","Users","users"],["🎁","Bonus ya Referral"],["💬","Huduma kwa Wateja",inbox],["🤖","Chat za msaidizi","bot"],["🤝","Affiliate"],["💸","Malipo ya affiliate"],["🖼️","Mabango ya Home"],["➕","Ongeza matches","add"],["📝","Matches za mkono","up"],["🔴","Live betting","live"],["🏁","Maliza matches","end"],["📜","Kumbukumbu za admin"]];
+const reload=async()=>{const {data}=await SB.from("banners").select("*").eq("active",true).order("sort").order("id");setBanners(data||[])};
+const media=async()=>{const {data,error}=await SB.from("banners").select("*").eq("active",true).order("sort").order("id");if(cur!=="media")return;
+ if(error){view.innerHTML="<p>"+x(error.message)+"</p>";return}
+ const form=(b)=>`<div data-b="${b?b.id:""}"><hr>${b?`<p><small style="overflow-wrap:anywhere">${x(b.image_url)}</small></p>`:"<h4>Ongeza mpya</h4>"}<input data-t placeholder="Kichwa" value="${b?x(b.title||""):""}"><input data-d placeholder="Maelezo" value="${b?x(b.body||""):""}"><input type="file" accept="image/*,video/mp4,video/webm"><input data-l placeholder="au bandika link ya video/picha"><button class="btn" data-ms="1">${b?"Hifadhi":"Ongeza"}</button>${b?' <button class="btn ghost" data-md="1">Futa</button>':""}</div>`;
+ view.innerHTML=`<p>Slaidi ${data.length} / 7</p>`+data.map(form).join("")+(data.length<7?form():"")};
+view.addEventListener("click",async e=>{const btn=e.target,d=btn.dataset;if(!d.ms&&!d.md)return;const p=btn.closest("[data-b]"),id=+p.dataset.b;
+ if(d.md){if(!confirm("Futa slaidi hii?"))return;const r=await SB.from("banners").delete().eq("id",id);say(r.error?r.error.message:"Imefutwa");await reload();return media()}
+ const f=p.querySelector("[type=file]").files[0];let url=p.querySelector("[data-l]").value.trim();
+ if(f&&f.size>20e6)return say("File lisizidi 20MB");if(!id&&!f&&!url)return say("Chagua file au bandika link");
+ btn.disabled=true;
+ if(f){const n="s-"+Date.now()+"."+f.name.split(".").pop().toLowerCase(),u=await SB.storage.from("banners").upload(n,f,{contentType:f.type});if(u.error){btn.disabled=false;return say(u.error.message)}url=SB.storage.from("banners").getPublicUrl(n).data.publicUrl}
+ const row={title:p.querySelector("[data-t]").value.trim(),body:p.querySelector("[data-d]").value.trim()};if(url)row.image_url=url;
+ const r=id?await SB.from("banners").update(row).eq("id",id).select():await SB.from("banners").insert({...row,sort:Math.floor(Date.now()/1000)}).select();
+ if(r.error||!r.data.length){btn.disabled=false;return say(r.error?r.error.message:"Haikuhifadhiwa: ruhusa ya database")}
+ say("Imehifadhiwa");await reload();media()});
+const T=[["🖼️","Picha na video","media"],["🧾","Mikeka ya wateja","allbets"],["📊","Ripoti ya siku","report"],["💵","Withdrawals","wd"],["📊","Today's summary","sum"],["⚙️","Mipangilio ya mfumo"],["👥","Users","users"],["🎁","Bonus ya Referral"],["💬","Huduma kwa Wateja",inbox],["🤖","Chat za msaidizi","bot"],["🤝","Affiliate"],["💸","Malipo ya affiliate"],["🖼️","Mabango ya Home"],["➕","Ongeza matches","add"],["📝","Matches za mkono","up"],["🔴","Live betting","live"],["🏁","Maliza matches","end"],["📜","Kumbukumbu za admin"]];
 const home=()=>{cur="";view.innerHTML="";if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}wrap.hidden=false;back.hidden=true};
 const open=([, ,k])=>{if(!k)return say("Sehemu hii bado haijaunganishwa");wrap.hidden=true;back.hidden=false;
- if(typeof k!=="string"){view.append(k);view.dataset.moved=1;cur="el";return}cur=k;view.innerHTML="";k==="sum"?summary():k==="add"?add():k==="bot"?bots():k==="wd"?wds():k==="users"?users():k==="report"?report():k==="allbets"?allBets():list(k)};
+ if(typeof k!=="string"){view.append(k);view.dataset.moved=1;cur="el";return}cur=k;view.innerHTML="";k==="sum"?summary():k==="add"?add():k==="bot"?bots():k==="wd"?wds():k==="users"?users():k==="report"?report():k==="allbets"?allBets():k==="media"?media():list(k)};
 T.filter(t=>t[2]).forEach(t=>{const b=document.createElement("button");b.innerHTML=`<span>${t[0]}</span>${t[1]}${t[2]?"":"<br><small>Inakuja</small>"}`;b.onclick=()=>open(t);wrap.append(b)});
 back.onclick=()=>{if(view.dataset.moved){hide.append(...view.children);delete view.dataset.moved}home()};
 setInterval(()=>{if(location.hash==="#admin"&&["up","live","end"].includes(cur))list(cur)},20000);
