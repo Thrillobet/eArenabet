@@ -46,7 +46,7 @@ const inp=bp.querySelector("input"),go=bp.querySelector(".bc button"),[tOpen,tDo
 go.onclick=async()=>{const r=await run(SB.rpc("load_code",{p_code:inp.value}));if(!r)return;if(!r.length)return toast("Code not found or matches already started.");
  sel.clear();r.forEach(x=>sel.set("M"+x.match_id+"|"+x.market+"|"+x.outcome,{n:x.name+" · "+x.market+" "+x.outcome,o:+x.price,m:x.match_id,mk:x.market,oc:x.outcome}));slip();q("#sp").classList.add("open")};
 let done=false,mine=[];
-document.head.append(Object.assign(document.createElement("style"),{textContent:".bc{background:#fff!important;color:#111!important}.bc small,.bc span,.bc b,.bc div{color:inherit}.bc .lw{color:#067a3b!important;background:#e3f7ea;padding:4px 8px;border-radius:8px}.bc .ll{color:#b00020!important;background:#fde6e9;padding:4px 8px;border-radius:8px}"}));
+document.head.append(Object.assign(document.createElement("style"),{textContent:".bc{background:var(--bcb,#fff)!important;color:var(--bcf,#111)!important}.bc small,.bc span,.bc b,.bc div{color:inherit}.bc .lw{color:#067a3b!important;background:#e3f7ea;padding:4px 8px;border-radius:8px}.bc .ll{color:#b00020!important;background:#fde6e9;padding:4px 8px;border-radius:8px}"}));
 const MF="id,score,starts_at,result,live_status,hg,ag";
 /* true = imeshinda, false = imekosa, null = bado */
 const leg=(s,m)=>{if(!m)return null;const sc=String(m.score||"").match(/(\d+)\D+(\d+)/),h=sc?+sc[1]:m.hg,a=sc?+sc[2]:m.ag;if(h==null||a==null)return null;

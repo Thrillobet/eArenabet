@@ -322,7 +322,7 @@ window.supabase=Object.assign({},lib,{createClient:(...a)=>window.sbc=mk(...a)})
 </script>
 <script src="config.js"></script>
 <script src="backend.js?v=9"></script>
-<script src="ziada.js?v=15"></script>
+<script src="ziada.js?v=16"></script>
 <script src="admin.js?v=14"></script>
 <script src="zaidi.js?v=4"></script>
 <script src="msaidizi.js?v=3"></script>
@@ -342,6 +342,24 @@ setInterval(()=>{const am=document.getElementById("am");if(!am||!window.sbc||doc
 const b=document.createElement("button");b.id="selfx";b.type="button";b.className="btn ghost";b.style.marginTop="10px";b.textContent="Block my deposits (7 days)";
 b.onclick=async()=>{if(!confirm("You will not be able to deposit for 7 days and cannot undo this yourself. Continue?"))return;const{error}=await window.sbc.rpc("self_block");alert(error?error.message:"Deposits blocked for 7 days.")};
 am.parentElement.appendChild(b)},1000);
+</script>
+<script>/* Betslip: ondoa mechi. Mkeka: rangi anayochagua mteja */
+(()=>{const sli=document.getElementById("sli");if(!sli||typeof sel==="undefined")return;
+const off=k=>{sel.delete(k);document.querySelectorAll("[data-id],[data-mk]").forEach(b=>{if(b.dataset.id===k||b.dataset.mk===k)b.classList.remove("sel")});slip()};
+const all=document.createElement("button");all.type="button";all.className="btn ghost";all.textContent="Clear betslip";all.style.cssText="width:100%;margin:8px 0";
+all.onclick=()=>[...sel.keys()].forEach(off);sli.after(all);
+const deco=()=>{all.hidden=!sel.size;const keys=[...sel.keys()];sli.querySelectorAll(".sl").forEach((row,i)=>{if(row.querySelector("[data-x]"))return;
+const x=document.createElement("button");x.type="button";x.dataset.x=1;x.textContent="✕";x.setAttribute("aria-label","Remove");x.style.cssText="background:none;border:0;color:#ff5a6e;font-size:20px;padding:4px 10px";
+x.onclick=e=>{e.stopPropagation();off(keys[i])};row.appendChild(x)})};
+new MutationObserver(deco).observe(sli,{childList:true});deco();
+const C={White:["#ffffff","#111111"],Green:["#e3f7ea","#06371d"],Blue:["#e4eeff","#0b2150"],Gold:["#fff3cc","#3d2e00"],Dark:["#111c33","#ffffff"]};
+const set=n=>{const c=C[n]||C.White;document.documentElement.style.setProperty("--bcb",c[0]);document.documentElement.style.setProperty("--bcf",c[1])};
+try{set(localStorage.getItem("betColor"))}catch(e){}
+const tabs=document.querySelector(".bt");if(!tabs)return;
+const bar=document.createElement("div");bar.style.cssText="display:flex;gap:10px;align-items:center;margin:8px 0";bar.textContent="Slip color:";
+Object.keys(C).forEach(n=>{const b=document.createElement("button");b.type="button";b.setAttribute("aria-label",n);b.style.cssText="width:32px;height:32px;border-radius:50%;border:2px solid #22e04a;background:"+C[n][0];
+b.onclick=()=>{set(n);try{localStorage.setItem("betColor",n)}catch(e){}};bar.appendChild(b)});
+tabs.before(bar)})();
 </script>
 </body>
 </html>
