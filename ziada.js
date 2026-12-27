@@ -46,22 +46,39 @@ const inp=bp.querySelector("input"),go=bp.querySelector(".bc button"),[tOpen,tDo
 go.onclick=async()=>{const r=await run(SB.rpc("load_code",{p_code:inp.value}));if(!r)return;if(!r.length)return toast("Code not found or matches already started.");
  sel.clear();r.forEach(x=>sel.set("M"+x.match_id+"|"+x.market+"|"+x.outcome,{n:x.name+" · "+x.market+" "+x.outcome,o:+x.price,m:x.match_id,mk:x.market,oc:x.outcome}));slip();q("#sp").classList.add("open")};
 let done=false,mine=[];
+document.head.append(Object.assign(document.createElement("style"),{textContent:".bc{background:#fff!important;color:#111!important}.bc small,.bc span,.bc b,.bc div{color:inherit}.bc .lw{color:#067a3b!important;background:#e3f7ea;padding:4px 8px;border-radius:8px}.bc .ll{color:#b00020!important;background:#fde6e9;padding:4px 8px;border-radius:8px}"}));
+const MF="id,score,starts_at,result,live_status,hg,ag";
+/* true = imeshinda, false = imekosa, null = bado */
+const leg=(s,m)=>{if(!m)return null;const sc=String(m.score||"").match(/(\d+)\D+(\d+)/),h=sc?+sc[1]:m.hg,a=sc?+sc[2]:m.ag;if(h==null||a==null)return null;
+ const ft=["FT","AET","PEN"].includes(m.live_status)||["1","X","2"].includes(m.result),k=String(s.market||"Match Winner"),o=String(s.outcome||s.pick||"").trim(),w=h>a?"Home":h<a?"Away":"Draw";
+ if(k==="Goals Over/Under"){const [d,n]=o.split(" "),t=h+a;if(t>+n)return d==="Over";return ft?d==="Under":null}
+ if(k==="Both Teams Score"){if(h&&a)return o==="Yes";return ft?o==="No":null}
+ if(!ft)return null;
+ if(k==="Match Winner")return ({"1":"Home",X:"Draw","2":"Away"}[o]||o)===w;
+ if(k==="Double Chance")return o.split("/").includes(w);
+ return null};
+const mark=async()=>{const ids=[...new Set(mine.flatMap(b=>b.selections.map(s=>s.match_id)))];if(!ids.length)return;
+ const {data}=await SB.from("matches").select(MF).in("id",ids);
+ list.querySelectorAll(".bc").forEach(c=>{const b=mine.find(x=>x.id==c.dataset.id2);if(!b||b.status!=="pending")return;
+  const r=b.selections.map(s=>leg(s,(data||[]).find(m=>m.id===s.match_id))),t=c.querySelector(".bl b:last-child");
+  if(r.includes(false)){t.textContent="Imekosa";t.className="ll"}})};
 const money=n=>"TZS "+Number(n||0).toLocaleString();
 const paintBets=()=>{tOpen.className="btn"+(done?" ghost":"");tDone.className="btn"+(done?"":" ghost");
  list.innerHTML=mine.filter(b=>(b.status!=="pending")===done).map(b=>`<div class="bc" data-id2="${b.id}"><div class="bl"><b>${b.selections.length>1?"Multibet "+b.selections.length:"Single"}</b><b>${esc(b.status)}</b></div>
  <div class="bl"><small>${new Date(b.created_at).toLocaleString()}</small><small>ID #${b.id}</small></div><div class="bl">Odds<b>${b.odds}</b></div><div class="bl">Stake<b>${money(b.stake)}</b></div>
  <div class="bl">${b.status==="pending"?"Possible payout":"Payout"}<b>${money(b.status==="pending"?b.stake*b.odds:b.payout)}</b></div><div class="bt"><button class="btn ghost" data-d="${b.id}">Details</button><button class="btn" data-share="${esc(b.code)}">Share</button></div><div></div></div>`).join("")||"<p>No bets here.</p>"};
-tOpen.onclick=()=>{done=false;paintBets()};tDone.onclick=()=>{done=true;paintBets()};
+tOpen.onclick=()=>{done=false;paintBets();mark()};tDone.onclick=()=>{done=true;paintBets();mark()};
+setInterval(()=>{if(mine.length)mark()},30000);
 const codes=async()=>{const {data:{user}}=await SB.auth.getUser();if(!user){mine=[];return paintBets()}
- const {data}=await SB.from("bets").select("*").eq("user_id",user.id).order("id",{ascending:false}).limit(50);mine=data||[];paintBets()};
+ const {data}=await SB.from("bets").select("*").eq("user_id",user.id).order("id",{ascending:false}).limit(50);mine=data||[];paintBets();mark()};
 const share=c=>{const text=encodeURIComponent("My eArenaBet booking code: "+c),u=encodeURIComponent(location.origin);
  const m=el("div",`<div class="bc" style="width:85%;text-align:center"><h3>Share your betslip</h3><p><a href="https://wa.me/?text=${text}" target="_blank">WhatsApp</a> · <a href="https://twitter.com/intent/tweet?text=${text}" target="_blank">X</a> · <a href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank">Facebook</a></p>Booking code<h2>${esc(c)}</h2><button class="btn">Copy code</button> <button class="btn ghost">Close</button></div>`,"position:fixed;inset:0;background:#000b;z-index:90;display:flex;align-items:center;justify-content:center");
  document.body.append(m);const [cp,cl]=m.querySelectorAll("button");cp.onclick=()=>navigator.clipboard.writeText(c).then(()=>toast("Copied"));cl.onclick=()=>m.remove()};
 window.eabShare=share;
 list.onclick=async e=>{const c=e.target.dataset.share;if(c)return share(c);const id=e.target.dataset.d;if(!id)return;
  const b=mine.find(x=>x.id==id),box=e.target.parentElement.nextElementSibling;if(box.innerHTML)return box.innerHTML="";
- const {data}=await SB.from("matches").select("id,score,starts_at").in("id",b.selections.map(s=>s.match_id));
- box.innerHTML=b.selections.map(s=>{const m=(data||[]).find(x=>x.id===s.match_id)||{};return `<hr><small>${m.starts_at?new Date(m.starts_at).toLocaleString():""}</small><div class="bl"><span>${esc(s.name)}</span><b>${esc(m.score||"")}</b></div><div class="bl"><small>${esc(s.market||"")} - ${esc(s.outcome||s.pick)}</small><b>${s.odds}</b></div>`}).join("")};
+ const {data}=await SB.from("matches").select(MF).in("id",b.selections.map(s=>s.match_id));
+ box.innerHTML=b.selections.map(s=>{const m=(data||[]).find(x=>x.id===s.match_id)||{};const r=leg(s,m);return `<hr><div class="${r===true?"lw":r===false?"ll":""}">${r===true?"✅ Imeshinda":r===false?"❌ Imekosa":"⏳ Bado"}<br><small>${m.starts_at?new Date(m.starts_at).toLocaleString():""}</small><div class="bl"><span>${esc(s.name)}</span><b>${esc(m.score||"")}</b></div><div class="bl"><small>${esc(s.market||"")} - ${esc(s.outcome||s.pick)}</small><b>${s.odds}</b></div></div>`}).join("")};
 const bk=el("button","Booking code");bk.className="btn ghost";q("#st").before(bk);
 bk.onclick=async()=>{const p=[...sel.values()].filter(x=>x.mk).map(x=>({match_id:x.m,market:x.mk,outcome:x.oc}));if(!p.length)return toast("Add selections first.");
  const c=await run(SB.rpc("book",{p_sel:p}));if(c)share(c)};
