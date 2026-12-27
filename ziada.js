@@ -61,7 +61,12 @@ const mark=async()=>{const ids=[...new Set(mine.flatMap(b=>b.selections.map(s=>s
  const {data}=await SB.from("matches").select(MF).in("id",ids);
  list.querySelectorAll(".bc").forEach(c=>{const b=mine.find(x=>x.id==c.dataset.id2);if(!b||b.status!=="pending")return;
   const r=b.selections.map(s=>leg(s,(data||[]).find(m=>m.id===s.match_id))),t=c.querySelector(".bl b:last-child");
-  if(r.includes(false)){t.textContent="Imekosa";t.className="ll"}})};
+  if(r.includes(false)){t.textContent="Imekosa";t.className="ll"}
+  const open=b.selections.every(s=>{const m=(data||[]).find(m=>m.id===s.match_id);return m&&(!m.starts_at||new Date(m.starts_at)>new Date())});
+  c.querySelector("[data-co]")?.remove();if(!open)return;
+  const k=Object.assign(document.createElement("button"),{className:"btn",textContent:"Cash out TZS "+Math.round(b.stake*.8).toLocaleString()});k.dataset.co=b.id;k.style.cssText="width:100%;margin-top:8px";
+  k.onclick=async e=>{e.stopPropagation();if(!confirm(k.textContent+"?"))return;k.disabled=true;const {error}=await SB.rpc("cash_out",{p_bet:b.id});if(error){alert(error.message);k.disabled=false}else{alert("Cash out imefanikiwa");location.reload()}};
+  c.appendChild(k)})};
 const money=n=>"TZS "+Number(n||0).toLocaleString();
 const paintBets=()=>{tOpen.className="btn"+(done?" ghost":"");tDone.className="btn"+(done?"":" ghost");
  list.innerHTML=mine.filter(b=>(b.status!=="pending")===done).map(b=>`<div class="bc" data-id2="${b.id}"><div class="bl"><b>${b.selections.length>1?"Multibet "+b.selections.length:"Single"}</b><b>${esc(b.status)}</b></div>
