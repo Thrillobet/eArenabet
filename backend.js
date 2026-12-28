@@ -72,10 +72,12 @@ function mbtn(m,mk,oc,pr){
   return `<button data-mk="${esc(k)}" data-m="${m.id}" data-mkt="${esc(mk)}" data-oc="${esc(oc)}" data-p="${pr}" data-n="${esc(m.home+" v "+m.away+" \u2014 "+mname(m,mk)+" "+lab2(mk,oc))}" class="${sel.has(k)?"sel":""}"><span>${esc(lab2(mk,oc))}</span><span>${(+pr).toFixed(2)}</span></button>`}
 let LIM=400;
 function card(m){return `<div class="m"><div class="mt"><div class="a">${esc(m.home)}<span class="cr">${ini(m.home)}</span></div><div class="sc">vs<span class="min">${m.starts_at?new Date(m.starts_at).toLocaleString([],{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Soon"}</span></div><div class="b"><span class="cr">${ini(m.away)}</span>${esc(m.away)}</div></div><div class="od"${m.ox==null?' style="grid-template-columns:repeat(2,1fr)"':""}>${mbtn(m,"Match Winner","Home",m.o1)}${m.ox==null?"":mbtn(m,"Match Winner","Draw",m.ox)}${mbtn(m,"Match Winner","Away",m.o2)}</div><button class="mm" data-more="${m.id}">More markets \u25be</button><div class="mx" id="mx${m.id}" hidden></div></div>`}
+var SQ="";
+(()=>{const box=document.querySelector("#matches");if(!box)return;const i=Object.assign(document.createElement("input"),{type:"search",placeholder:"Search team or league"});i.style.cssText="width:100%;margin:8px 0";i.oninput=()=>{SQ=i.value.trim().toLowerCase();renderCards()};box.before(i)})();
 function renderCards(){
   const SO=["Football","Basketball","Volleyball","Baseball","Hockey","Handball","Rugby","NFL"];
-  const rows=(MR[cur]||[]).slice().sort((a,b)=>(cur=="All"?SO.indexOf(a.sport)-SO.indexOf(b.sport):0)||(a.league||"").localeCompare(b.league||"")||new Date(a.starts_at)-new Date(b.starts_at));
-  if(!rows.length){q("#matches").innerHTML='<p style="color:var(--m)">No matches yet. Check back soon.</p>';return}
+  const rows=(MR[cur]||[]).filter(m=>!SQ||[m.home,m.away,m.league].join(" ").toLowerCase().includes(SQ)).sort((a,b)=>(!!b.manual-!!a.manual)||(cur=="All"?SO.indexOf(a.sport)-SO.indexOf(b.sport):0)||(a.league||"").localeCompare(b.league||"")||new Date(a.starts_at)-new Date(b.starts_at));
+  if(!rows.length){q("#matches").innerHTML='<p style="color:var(--m)">'+(SQ?"No match found.":"No matches yet. Check back soon.")+'</p>';return}
   let h="",last=null;
   rows.slice(0,LIM).forEach(m=>{const gk=m.sport+"|"+m.league;if(gk!==last){last=gk;h+=`<h4 class="lg">${cur=="All"?(I[m.sport]||"")+" "+esc(m.sport)+" \u2022 ":""}${esc(m.league||"Other")}</h4>`}h+=card(m)});
   if(rows.length>LIM)h+=`<button class="mm" data-lim="1">Show more (${rows.length-LIM})</button>`;
