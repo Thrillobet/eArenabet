@@ -270,7 +270,7 @@ function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";cl
 function calc(){const o=[...sel.values()].reduce((a,x)=>a*x.o,1),s=+$("#st").value||0,g=sel.size?o*s:0,b=g*CFG.bonus/100,t=Math.max(0,g+b-s)*CFG.tax/100;return{o:sel.size?o:0,s,b,t,p:g+b-t}}
 const T=["Arena FC","Simba Stars","Kilimanjaro","Zanzibar Utd","Dar Rovers","Serengeti","Mwanza City","Arusha Utd","Tanga Kings","Dodoma FC","Mbeya Lions","Moshi Town"];
 function vdraw(){$("#vm").innerHTML=[0,1,2,3,4,5].map(i=>{const a=T[i*2],b=T[i*2+1],o=[1.4+(i*37%17)/10,3+(i*13%9)/10,1.6+(i*29%20)/10];return `<div class="m"><div class="mt"><div class="a">${a}<span class="cr">${a.slice(0,2).toUpperCase()}</span></div><div class="sc">vs<span class="min">Next ${(i+1)*3} min</span></div><div class="b"><span class="cr">${b.slice(0,2).toUpperCase()}</span>${b}</div></div><div class="od">${["1","X","2"].map((l,k)=>`<button data-id="V${i}${l}" data-o="${o[k].toFixed(2)}" data-n="${a} v ${b} (${l})" class="${sel.has("V"+i+l)?"sel":""}"><span>${l}</span><span>${o[k].toFixed(2)}</span></button>`).join("")}</div></div>`}).join("")}
-$("#ct").innerHTML=[["🎰","Arena Slot"],["🎡","Roulette"],["💣","Mines"],["🌀","Spin & Win"],["✈️","Ndege"],["🎲","Dice"]].map(c=>`<button class="tile"><span>${c[0]}</span>${c[1]}</button>`).join("");
+$("#ct").innerHTML=[["🎡","Roulette"]].map(c=>`<button class="tile"><span>${c[0]}</span>${c[1]}</button>`).join("");
 $("#ct").onclick=e=>{if(e.target.closest(".tile"))toast("Connect a game provider to enable play.")};
 function rbets(){$("#bl").innerHTML=bets.map(b=>`<div class="sl"><span>${b.n}<br><small style="color:var(--m)">Odds ${b.o.toFixed(2)} • Stake ${fm(b.s)}</small></span><b>${fm(b.p)}</b></div>`).join("")||E+"No bets yet. Pick odds above to start.</span>"}
 function rtx(){$("#tx").innerHTML=txs.map(t=>`<div class="sl"><span>${t[0]=="d"?"Deposit":"Withdrawal"} • ${t[1]}</span><b>${fm(t[2])}</b></div>`).join("")||E+"No transactions yet.</span>"}
@@ -323,10 +323,10 @@ window.supabase=Object.assign({},lib,{createClient:(...a)=>window.sbc=mk(...a)})
 <script src="config.js"></script>
 <script src="backend.js?v=10"></script>
 <script src="ziada.js?v=16"></script>
-<script src="admin.js?v=15"></script>
+<script src="admin.js?v=16"></script>
 <script src="zaidi.js?v=4"></script>
 <script src="msaidizi.js?v=3"></script>
-<script src="roulette.js?v=1"></script>
+<script src="roulette.js?v=2"></script>
 <script src="vlive.js?v=3"></script>
 <script>/* Namba ya mteja inajazwa mwanzoni; anaweza kuibadilisha */
 (()=>{let uid=null,busy=false;
@@ -362,5 +362,6 @@ b.onclick=()=>{set(n);try{localStorage.setItem("betColor",n)}catch(e){}};bar.app
 tabs.before(bar)})();
 </script>
 <script src="ref.js?v=2"></script>
+<script>document.getElementById("ct").addEventListener("click",e=>{if(e.target.closest(".tile")){e.stopImmediatePropagation();window.openRoulette()}},true);</script>
 </body>
 </html>

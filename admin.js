@@ -87,7 +87,7 @@ view.addEventListener("click",async e=>{const btn=e.target,d=btn.dataset;if(!d.m
  say("Imehifadhiwa");await reload();media()});
 const limits=async(p)=>{const {data,error}=await SB.rpc("admin_limits",p?{p}:{});if(cur!=="limits")return;
  if(error)return p?say(error.message):void(view.innerHTML="<p>"+x(error.message)+"</p>");
- view.innerHTML=[["min_deposit","Deposit ya chini"],["min_bet","Dau la chini la mkeka"],["min_withdraw","Withdrawal ya chini"]].map(([k,l])=>`<p>${l} (TZS)<br><input inputmode="numeric" data-k="${k}" value="${x(data[k])}"></p>`).join("")+'<button class="btn">Hifadhi</button>';
+ view.innerHTML=[["min_deposit","Deposit ya chini"],["min_bet","Dau la chini la mkeka"],["min_withdraw","Withdrawal ya chini"],["min_casino","Dau la chini la casino (jumla)"]].map(([k,l])=>`<p>${l} (TZS)<br><input inputmode="numeric" data-k="${k}" value="${x(data[k])}"></p>`).join("")+'<button class="btn">Hifadhi</button>';
  view.querySelector("button").onclick=()=>{const v={};for(const i of view.querySelectorAll("[data-k]")){if(!/^\d+$/.test(i.value.trim()))return say("Andika namba tu");v[i.dataset.k]=i.value.trim()}limits(v)};
  if(p)say("Imehifadhiwa")};
 const aff=async(p={})=>{const {data:d,error}=await SB.rpc("admin_aff",p);if(cur!=="aff")return;if(error){say(error.message);if(p.p_phone||p.p_ref!==undefined)return aff();view.textContent=error.message;return}
