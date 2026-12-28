@@ -10,14 +10,14 @@ const cs=document.createElement("div");cs.style.marginTop="8px";cs.textContent="
 let me=null,mode="login";
 
 document.head.insertAdjacentHTML("beforeend","<style>#am2{position:fixed;inset:0;z-index:120;background:#000a;display:grid;place-items:center;padding:16px}#am2 .box{width:min(380px,100%);display:grid;gap:10px}#am2 label{display:flex;gap:8px;align-items:center;font-size:14px}#am2 label input{width:auto}#am2 button:not(.btn){background:transparent;color:var(--m);padding:6px}#ae{color:#ff8a8a;margin:0;font-size:13px}</style>");
-document.body.insertAdjacentHTML("beforeend",`<div id="am2" hidden><div class="box"><b id="at"></b><input id="ap1" inputmode="tel" placeholder="Phone (07XX XXX XXX)" autocomplete="tel"><input id="ap2" type="password" placeholder="Password (min 6)" autocomplete="current-password"><label id="al" hidden><input id="a18" type="checkbox"> I am 18 years or older</label><p id="ae"></p><button class="btn" id="ag">Continue</button><button id="as"></button><button id="ax">Close</button></div></div>`);
+document.body.insertAdjacentHTML("beforeend",`<div id="am2" hidden><div class="box"><b id="at"></b><input id="ap1" inputmode="tel" placeholder="Phone (07XX XXX XXX)" autocomplete="tel"><input id="ap2" type="password" placeholder="Password (min 6)" autocomplete="current-password"><input id="arc" placeholder="Referral code (optional)" maxlength="20" autocapitalize="characters" hidden><label id="al" hidden><input id="a18" type="checkbox"> I am 18 years or older</label><p id="ae"></p><button class="btn" id="ag">Continue</button><button id="as"></button><button id="ax">Close</button></div></div>`);
 const A=q("#am2");
-function openAuth(m){mode=m||"login";q("#at").textContent=mode=="login"?"Login":"Create account";q("#al").hidden=mode=="login";q("#as").textContent=mode=="login"?"Create account":"I already have an account";q("#ae").textContent="";A.hidden=false}
+function openAuth(m){mode=m||"login";q("#at").textContent=mode=="login"?"Login":"Create account";q("#al").hidden=mode=="login";q("#arc").hidden=mode=="login";try{q("#arc").value=localStorage.getItem("ref")||""}catch(x){}q("#as").textContent=mode=="login"?"Create account":"I already have an account";q("#ae").textContent="";A.hidden=false}
 q("#ax").onclick=()=>A.hidden=true;q("#as").onclick=()=>openAuth(mode=="login"?"reg":"login");
 q("#ag").onclick=async()=>{const p=ph(q("#ap1").value),w=q("#ap2").value,e=q("#ae");
   if(p.length!=12)return e.textContent="Enter a valid Tanzanian phone number.";
   if(w.length<6)return e.textContent="Password needs at least 6 characters.";
-  let r;if(mode=="reg"){if(!q("#a18").checked)return e.textContent="You must be 18 or older to register.";r=await SB.auth.signUp({email:em(p),password:w})}
+  let r;if(mode=="reg"){if(!q("#a18").checked)return e.textContent="You must be 18 or older to register.";try{const c=q("#arc").value.trim();c?localStorage.setItem("ref",c):localStorage.removeItem("ref")}catch(x){}r=await SB.auth.signUp({email:em(p),password:w})}
   else r=await SB.auth.signInWithPassword({email:em(p),password:w});
   if(r.error)return e.textContent=r.error.message;if(!r.data.session)return e.textContent="Turn off 'Confirm email' in Supabase Auth settings.";
   A.hidden=true;await loadMe()};
