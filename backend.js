@@ -4,17 +4,19 @@ const E=window.EARENA||{};
 if(!/^https:/.test(E.url||"")){const f=document.querySelector("footer .wrap");if(f)f.insertAdjacentHTML("beforeend","<div style='margin-top:8px'>\u25cf Demo mode: config.js is empty</div>");return}
 const SB=supabase.createClient(E.url,E.key),K={},q=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const ph=v=>{v=v.replace(/\D/g,"");return v[0]=="0"?"255"+v.slice(1):v},em=p=>p+"@earenabet.app";
+const ph=v=>{v=v.replace(/\D/g,"").replace(/^00/,"");const c=(document.querySelector("#acc")||{}).value||"255",n=c==="257"?8:9;
+if(v.startsWith(c)&&v.length===c.length+n)return v;const l=v.replace(/^0/,"");return l.length===n?c+l:(v.length>=11&&v[0]!=="0"?v:"")},em=p=>p+"@earenabet.app";
 window.addEventListener("error",e=>toast("Error: "+e.message));window.addEventListener("unhandledrejection",e=>toast("Error: "+(e.reason&&e.reason.message||e.reason)));
 const cs=document.createElement("div");cs.style.marginTop="8px";cs.textContent="\u25cf Connecting...";document.querySelector("footer .wrap").append(cs);
 let me=null,mode="login";
 
 document.head.insertAdjacentHTML("beforeend","<style>#am2{position:fixed;inset:0;z-index:120;background:#000a;display:grid;place-items:center;padding:16px}#am2 .box{width:min(380px,100%);display:grid;gap:10px}#am2 label{display:flex;gap:8px;align-items:center;font-size:14px}#am2 label input{width:auto}#am2 button:not(.btn){background:transparent;color:var(--m);padding:6px}#ae{color:#ff8a8a;margin:0;font-size:13px}</style>");
-document.body.insertAdjacentHTML("beforeend",`<div id="am2" hidden><div class="box"><b id="at"></b><input id="ap1" inputmode="tel" placeholder="Phone (07XX XXX XXX)" autocomplete="tel"><input id="ap2" type="password" placeholder="Password (min 6)" autocomplete="current-password"><input id="arc" placeholder="Referral code (optional)" maxlength="20" autocapitalize="characters" hidden><label id="al" hidden><input id="a18" type="checkbox"> I am 18 years or older</label><p id="ae"></p><button class="btn" id="ag">Continue</button><button id="as"></button><button id="ax">Close</button></div></div>`);
+document.body.insertAdjacentHTML("beforeend",`<div id="am2" hidden><div class="box"><b id="at"></b><select id="acc" aria-label="Country" style="width:100%"><option value="255">🇹🇿 Tanzania +255</option><option value="254">🇰🇪 Kenya +254</option><option value="256">🇺🇬 Uganda +256</option><option value="250">🇷🇼 Rwanda +250</option><option value="257">🇧🇮 Burundi +257</option></select><input id="ap1" inputmode="tel" placeholder="Phone number" autocomplete="tel"><input id="ap2" type="password" placeholder="Password (min 6)" autocomplete="current-password"><input id="arc" placeholder="Referral code (optional)" maxlength="20" autocapitalize="characters" hidden><label id="al" hidden><input id="a18" type="checkbox"> I am 18 years or older</label><p id="ae"></p><button class="btn" id="ag">Continue</button><button id="as"></button><button id="ax">Close</button></div></div>`);
 const A=q("#am2");
 function openAuth(m){mode=m||"login";q("#at").textContent=mode=="login"?"Login":"Create account";q("#al").hidden=mode=="login";q("#arc").hidden=mode=="login";try{q("#arc").value=localStorage.getItem("ref")||""}catch(x){}q("#as").textContent=mode=="login"?"Create account":"I already have an account";q("#ae").textContent="";A.hidden=false}
 q("#ax").onclick=()=>A.hidden=true;q("#as").onclick=()=>openAuth(mode=="login"?"reg":"login");
-q("#ag").onclick=async()=>{const p=ph(q("#ap1").value),w=q("#ap2").value,e=q("#ae");
+try{q("#acc").value=localStorage.getItem("cc")||"255"}catch(x){}
+q("#ag").onclick=async()=>{if(!ph(q("#ap1").value))return q("#ae").textContent="Enter a valid phone number for your country.";try{localStorage.setItem("cc",q("#acc").value)}catch(x){}const p=ph(q("#ap1").value),w=q("#ap2").value,e=q("#ae");
   if(p.length!=12)return e.textContent="Enter a valid Tanzanian phone number.";
   if(w.length<6)return e.textContent="Password needs at least 6 characters.";
   let r;if(mode=="reg"){if(!q("#a18").checked)return e.textContent="You must be 18 or older to register.";try{const c=q("#arc").value.trim();c?localStorage.setItem("ref",c):localStorage.removeItem("ref")}catch(x){}r=await SB.auth.signUp({email:em(p),password:w})}
