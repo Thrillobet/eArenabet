@@ -362,9 +362,10 @@ b.onclick=()=>{set(n);try{localStorage.setItem("betColor",n)}catch(e){}};bar.app
 tabs.before(bar)})();
 </script>
 <script src="ref.js?v=4"></script>
-<script>document.getElementById("ct").addEventListener("click",e=>{if(e.target.closest(".tile")){e.stopImmediatePropagation();window.openRoulette()}},true);</script>
+<script>document.getElementById("ct").addEventListener("click",e=>{if(e.target.closest(".tile:not([data-g])")){e.stopImmediatePropagation();window.openRoulette()}},true);</script>
 <script src="op.js?v=1"></script>
 <script src="notice.js?v=1"></script>
-<script src="theme.js?v=1"></script>
+<script src="theme.js?v=2"></script>
+<script src="games.js?v=1"></script>
 </body>
 </html>

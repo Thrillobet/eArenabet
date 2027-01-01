@@ -26,3 +26,8 @@ try{const {data:{session}}=await sb.auth.getSession();let c=document.getElementB
 const {data}=await sb.from("profiles").select("balance").eq("id",session.user.id).single();if(!data)return;
 if(!c){c=document.createElement("div");c.id="wc";c.innerHTML="Available balance<b></b>";am.parentElement.before(c)}
 c.querySelector("b").textContent="TZS "+Number(data.balance).toLocaleString()}finally{busy=false}},4000)})();
+/* rangi tofauti kwa kila timu */
+(()=>{const box=document.getElementById("matches");if(!box)return;
+const paint=()=>box.querySelectorAll(".mt .a,.mt .b").forEach(d=>{const c=d.querySelector(".cr");if(!c||c.dataset.k)return;c.dataset.k=1;
+let h=0;for(const ch of d.textContent)h=(h*31+ch.charCodeAt(0))%360;c.style.background=`linear-gradient(135deg,hsl(${h},75%,45%),hsl(${(h+40)%360},75%,28%))`;c.style.color="#fff"});
+new MutationObserver(paint).observe(box,{childList:true,subtree:true});paint()})();
