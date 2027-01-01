@@ -31,3 +31,9 @@ c.querySelector("b").textContent="TZS "+Number(data.balance).toLocaleString()}fi
 const paint=()=>box.querySelectorAll(".mt .a,.mt .b").forEach(d=>{const c=d.querySelector(".cr");if(!c||c.dataset.k)return;c.dataset.k=1;
 let h=0;for(const ch of d.textContent)h=(h*31+ch.charCodeAt(0))%360;c.style.background=`linear-gradient(135deg,hsl(${h},75%,45%),hsl(${(h+40)%360},75%,28%))`;c.style.color="#fff"});
 new MutationObserver(paint).observe(box,{childList:true,subtree:true});paint()})();
+/* viwango vya withdrawal */
+(()=>{let busy=false;const t=setInterval(async()=>{const am=document.getElementById("am");if(!am||!window.sbc||busy||document.getElementById("wda"))return;busy=true;
+const {data}=await window.sbc.rpc("wd_options");busy=false;if(!data||document.getElementById("wda"))return;
+const d=document.createElement("div");d.id="wda";d.innerHTML="<small>Withdrawal amounts (tap one, then Withdraw)</small><br>";
+data.split(",").forEach(v=>{const b=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:Number(v).toLocaleString()});b.style.margin="4px 4px 0 0";b.onclick=()=>{am.value=v;am.dispatchEvent(new Event("input",{bubbles:true}))};d.appendChild(b)});
+am.parentElement.appendChild(d)},1500)})();
