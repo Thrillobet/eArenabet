@@ -7,9 +7,9 @@ document.head.append(Object.assign(document.createElement("style"),{textContent:
 h.innerHTML='<span></span><button id="lv"><i></i>Live</button>';h.removeAttribute("data-sw");h.firstChild.textContent="Upcoming Matches";
 const list=document.createElement("div");list.id="lvl";list.hidden=true;matches.parentElement.append(list);
 const btn=q("#lv");let on=false;
-const load=async()=>{if(!on)return;const {data,error}=await SB.from("matches").select("id,league,sport,home,away,hg,ag,live_status,elapsed").eq("status","open").not("live_status","is",null).lte("starts_at",new Date().toISOString()).order("starts_at",{ascending:false}).limit(100);
+const load=async()=>{if(!on)return;const {data,error}=await SB.from("matches").select("id,manual,league,sport,home,away,hg,ag,live_status,elapsed").eq("status","open").not("live_status","is",null).lte("starts_at",new Date().toISOString()).order("starts_at",{ascending:false}).limit(100);
  if(!on)return;const rows=(data||[]).filter(m=>!["NS","FT","AET","PEN","PST","CANC","ABD","TBD"].includes(m.live_status));
- list.innerHTML=error?"<p>Imeshindikana kupakia mechi za live.</p>":rows.map(m=>`<div class="m"><small>${x(m.sport)} • ${x(m.league)}</small><div class="mt"><div class="a">${x(m.home)}</div><div class="sc">${m.hg??0} - ${m.ag??0}<span class="min">● ${x(m.live_status)} ${m.elapsed!=null?m.elapsed+"'":""}</span></div><div class="b">${x(m.away)}</div></div>${m.sport==="Virtual"?`<div data-vl="${m.id}"></div>`:""}</div>`).join("")||"<p>Hakuna mechi live kwa sasa.</p>"};
+ list.innerHTML=error?"<p>Imeshindikana kupakia mechi za live.</p>":rows.map(m=>`<div class="m"><small>${x(m.sport)} • ${x(m.league)}</small><div class="mt"><div class="a">${x(m.home)}</div><div class="sc">${m.hg??0} - ${m.ag??0}<span class="min">● ${x(m.live_status)} ${m.elapsed!=null?m.elapsed+"'":""}</span></div><div class="b">${x(m.away)}</div></div>${m.sport==="Virtual"||m.manual?`<div data-vl="${m.id}"></div>`:""}</div>`).join("")||"<p>Hakuna mechi live kwa sasa.</p>"};
 btn.onclick=()=>{on=!on;btn.classList.toggle("on",on);matches.parentElement.classList.toggle("lvon",on);list.hidden=!on;if(on){list.innerHTML="<p>Inapakia…</p>";load()}};
 setInterval(load,15000);
 
